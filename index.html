@@ -64,20 +64,20 @@
 
     main {
       flex: 1 1 auto;
-      max-width: 1080px;
+      max-width: 1240px;
       width: 100%;
       margin: 0 auto;
-      padding: 36px 20px;
+      padding: 32px 20px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 28px;
+      gap: 24px;
     }
 
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
     }
 
     .sim-card {
@@ -130,6 +130,7 @@
 
     .pill-mecanum { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #22c55e; }
     .pill-ponteh  { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid #f59e0b; }
+    .pill-linha   { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid #c084fc; }
 
     .sim-card h2 {
       margin: 0;
@@ -197,7 +198,23 @@
 
   <main>
     <div class="cards">
-      <!-- CARD 1: MECANUM -->
+      <!-- CARD 1: SEGUIDOR DE LINHA TCRT5000 -->
+      <a class="sim-card" href="./simulador_seguidor_linha_tcrt5000.html">
+        <div class="card-top">
+          <div class="icon-box">🛣️</div>
+          <span class="pill pill-linha">TCRT5000 • 5 Canais</span>
+        </div>
+        <h2>Simulador Seguidor de Linha</h2>
+        <p>Explore o funcionamento óptico dos 5 sensores infravermelhos <strong>TCRT5000</strong> (reflexão no branco vs. absorção no preto) e a lógica de correção PWM na pista.</p>
+        <ul class="features">
+          <li>3 pistas selecionáveis: Oval, Curvas em "S" e Circuito em "8" com cruzamento;</li>
+          <li>Modo Bancada para clicar em O1–O5 (G4, G35, G34, G36, G39) e testar a resposta;</li>
+          <li>Diagrama óptico IR animado, barras PWM, Tabela Verdade e código ESP32 (Tela 2).</li>
+        </ul>
+        <div class="cta">Abrir Simulador Seguidor de Linha →</div>
+      </a>
+
+      <!-- CARD 2: MECANUM -->
       <a class="sim-card" href="./simulador_mecanum_agv_4wd.html">
         <div class="card-top">
           <div class="icon-box">🤖</div>

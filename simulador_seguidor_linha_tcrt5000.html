@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Seguidor de Linha (TCRT5000 5 Canais) — AGV 4WD | SENAI</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-2: #162442;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --purple: #c084fc;
+      --senai-red: #e30613;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* ==================== HEADER PROJETOR 16:9 ==================== */
+    header {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #0c1426 0%, #172554 58%, #1e1b4b 100%);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .badge-senai {
+      background: var(--senai-red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 5px;
+      letter-spacing: 0.7px;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(7, 13, 26, 0.88);
+      border: 2px solid var(--border);
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .screen-tab, .fs-btn {
+      background: #13203b;
+      color: #cbd5e1;
+      border: 1.5px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s;
+    }
+
+    .screen-tab:hover, .fs-btn:hover { border-color: var(--accent); color: #fff; }
+    .screen-tab.active {
+      background: var(--accent);
+      color: #061325;
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    /* ==================== TELAS ==================== */
+    .screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 11px;
+      display: none;
+    }
+
+    .screen.active { display: grid; }
+
+    #screen1 {
+      grid-template-columns: 325px 1.25fr 0.98fr;
+      gap: 11px;
+    }
+
+    #screen2 {
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+
+    .card-header {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 7px;
+      margin-bottom: 9px;
+    }
+
+    /* ==================== COLUNA 1: CONTROLES ==================== */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #081020;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+    }
+
+    .mode-btn {
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mode-btn.active {
+      background: #172554;
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56,189,248,0.25);
+    }
+
+    .sub-box {
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .sub-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .opt-btn {
+      background: #0b1222;
+      color: #cbd5e1;
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: all 0.12s;
+    }
+
+    .opt-btn:hover { border-color: var(--accent); }
+    .opt-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Botões clicáveis dos 5 sensores TCRT5000 (Modo Bancada) */
+    .sensor-btn-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .s-toggle {
+      background: #0b1222;
+      border: 1.5px solid #475569;
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 2px;
+      cursor: pointer;
+      text-align: center;
+      font-family: Consolas, monospace;
+      transition: all 0.12s;
+    }
+
+    .s-toggle .s-name { display: block; font-size: 12px; font-weight: 900; }
+    .s-toggle .s-gpio { display: block; font-size: 9.5px; color: var(--muted); }
+    .s-toggle .s-bit  {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 900;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+
+    .s-toggle.detected {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
+    }
+
+    .s-toggle.detected .s-bit {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .slider-row {
+      margin-top: 7px;
+      background: #0b1222;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* ==================== COLUNA 2: ARENA 2D ==================== */
+    .arena-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .mini-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-btn:hover { border-color: var(--accent); }
+    .mini-btn.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
+
+    .arena-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      cursor: crosshair;
+    }
+
+    #arenaCanvas { width: 100%; height: 100%; display: block; }
+
+    .arena-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(7, 13, 26, 0.86);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .tele-strip {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .tele-card {
+      background: #0b1222;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      text-align: center;
+    }
+
+    .tele-label { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .tele-val   { font-size: 18px; font-weight: 900; font-family: Consolas, monospace; margin-top: 2px; }
+
+    /* ==================== COLUNA 3: ZOOM ÓPTICO TCRT5000 + BARRAS PWM ==================== */
+    .optical-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #opticalSvg { width: 100%; height: 100%; display: block; }
+
+    .pwm-bars {
+      flex: 0 0 auto;
+      margin-top: 9px;
+      background: #0b1222;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .explain-box {
+      flex: 0 0 auto;
+      margin-top: 9px;
+      background: rgba(56, 189, 248, 0.11);
+      border-left: 4px solid var(--accent);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #f1f5f9;
+    }
+
+    /* ==================== TELA 2: TABELA VERDADE & CÓDIGO ESP32 ==================== */
+    .table-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1.5px solid var(--border);
+      padding: 9px 6px;
+      text-align: center;
+    }
+
+    th {
+      background: #172554;
+      color: #fff;
+      font-size: 12px;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+    }
+
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+    tbody tr:hover { background: #1a2d52; }
+    tbody tr.active-row { background: rgba(56, 189, 248, 0.28); outline: 2px solid var(--accent); }
+
+    td.left-align { text-align: left; font-weight: 700; padding-left: 10px; }
+
+    .b1 { color: #4ade80; font-weight: 900; font-family: Consolas, monospace; font-size: 16px; }
+    .b0 { color: #94a3b8; font-family: Consolas, monospace; font-size: 16px; }
+
+    pre.code-box {
+      flex: 1 1 auto;
+      margin: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 17px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: #e2e8f0;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    .fn  { color: #38bdf8; font-weight: 700; }
+    .num { color: #fbbf24; font-weight: 700; }
+    .cm  { color: #64748b; }
+    .hi  { color: #4ade80; font-weight: 800; }
+    .lo  { color: #f87171; font-weight: 800; }
+
+    .screen2-tip {
+      flex: 0 0 auto;
+      margin-top: 10px;
+      background: rgba(34, 197, 94, 0.12);
+      border-left: 4px solid var(--green);
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1100px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      #screen1, #screen2 { grid-template-columns: 1fr; }
+      .arena-stage { height: 390px; }
+      .optical-wrap { height: 290px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ==================== HEADER ==================== -->
+  <header>
+    <div class="brand-group">
+      <span class="badge-senai">SENAI • CAI</span>
+      <span class="brand-title">Simulador Seguidor de Linha — TCRT5000 (5 Canais)</span>
+    </div>
+
+    <div class="status-pill">
+      <span class="status-dot" id="globalDot"></span>
+      <span id="globalDecision">CENTRALIZADO — FRENTE RETO</span>
+    </div>
+
+    <div class="nav-actions">
+      <button class="screen-tab active" id="tab1" onclick="switchScreen(1)">🖥️ Tela 1: Simulador (16:9)</button>
+      <button class="screen-tab" id="tab2" onclick="switchScreen(2)">📋 Tela 2: Tabela &amp; Código</button>
+      <button class="fs-btn" id="btnFs" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+    </div>
+  </header>
+
+  <!-- ==================== TELA 1: SIMULADOR 16:9 PROJETOR ==================== -->
+  <main id="screen1" class="screen active">
+    <!-- COLUNA 1: CONTROLES -->
+    <div class="left-col">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btnAuto" onclick="setMode('auto')">🤖 Auto (Pista)</button>
+        <button class="mode-btn" id="btnBench" onclick="setMode('bench')">🧪 Bancada (Manual)</button>
+      </div>
+
+      <!-- ESCOLHA DA PISTA -->
+      <div class="sub-box">
+        <div class="sub-title">
+          <span>Traçado da Pista</span>
+          <span style="color:var(--muted);">3 níveis</span>
+        </div>
+        <div class="track-list">
+          <button class="opt-btn active" id="trk_oval" onclick="selectTrack('oval')">1. Circuito Oval Industrial (Fácil)</button>
+          <button class="opt-btn" id="trk_s" onclick="selectTrack('s')">2. Pista em "S" — Curvas Fechadas</button>
+          <button class="opt-btn" id="trk_cross" onclick="selectTrack('cross')">3. Circuito em "8" com Cruzamento</button>
+        </div>
+      </div>
+
+      <!-- SIMULAÇÃO MANUAL DOS 5 SENSORES TCRT5000 -->
+      <div class="sub-box">
+        <div class="sub-title">
+          <span>Sensores TCRT5000 (O1 a O5)</span>
+          <span style="color:var(--muted); font-size:10px;">Clique p/ testar</span>
+        </div>
+        <div class="sensor-btn-row">
+          <button class="s-toggle" id="btnS1" onclick="toggleBenchSensor(0)"><span class="s-name">O1</span><span class="s-gpio">G4</span><span class="s-bit" id="bitS1">0</span></button>
+          <button class="s-toggle" id="btnS2" onclick="toggleBenchSensor(1)"><span class="s-name">O2</span><span class="s-gpio">G35</span><span class="s-bit" id="bitS2">0</span></button>
+          <button class="s-toggle" id="btnS3" onclick="toggleBenchSensor(2)"><span class="s-name">O3</span><span class="s-gpio">G34</span><span class="s-bit" id="bitS3">1</span></button>
+          <button class="s-toggle" id="btnS4" onclick="toggleBenchSensor(3)"><span class="s-name">O4</span><span class="s-gpio">G36</span><span class="s-bit" id="bitS4">0</span></button>
+          <button class="s-toggle" id="btnS5" onclick="toggleBenchSensor(4)"><span class="s-name">O5</span><span class="s-gpio">G39</span><span class="s-bit" id="bitS5">0</span></button>
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Lógica de saída do módulo na linha preta:</div>
+        <div class="row-2">
+          <button class="opt-btn active" id="btnHigh" style="text-align:center; padding:6px;" onclick="setLogicHigh(true)">Linha = HIGH (1)</button>
+          <button class="opt-btn" id="btnLow" style="text-align:center; padding:6px;" onclick="setLogicHigh(false)">Linha = LOW (0)</button>
+        </div>
+      </div>
+
+      <!-- CALIBRAÇÃO DE VELOCIDADE E CURVA -->
+      <div class="sub-box" style="flex:1 1 auto;">
+        <div class="sub-title">
+          <span>Calibração do Controlador</span>
+          <span style="color:var(--purple);">PWM</span>
+        </div>
+        <div class="slider-row" style="margin-top:0;">
+          <div class="slider-top">
+            <span>Velocidade Base (PWM)</span>
+            <span style="color:var(--accent); font-family:Consolas;" id="valBasePwm">170 (67%)</span>
+          </div>
+          <input type="range" id="sldBasePwm" min="90" max="245" value="170" oninput="updateBasePwm(this.value)">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Ganho de Correção (Curva)</span>
+            <span style="color:var(--green); font-family:Consolas;" id="valGain">1.0x</span>
+          </div>
+          <input type="range" id="sldGain" min="50" max="170" value="100" oninput="updateGain(this.value)">
+        </div>
+
+        <div style="margin-top:9px; font-size:11.5px; color:var(--muted); line-height:1.4;">
+          <strong>Dica de Bancada:</strong> Clique nos botões <strong>O1–O5</strong> acima para pausar na bancada e demonstrar aos alunos exatamente o que ocorre quando a linha desloca para a esquerda ou direita!
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA 2: ARENA 2D DA PISTA -->
+    <div class="card">
+      <div class="card-header">
+        <span>Pista de Teste — AGV 4WD Seguidor de Linha</span>
+        <div class="arena-tools">
+          <button class="mini-btn" onclick="clearTrail()">Limpar Rastro</button>
+          <button class="mini-btn" onclick="resetCarOnTrack()">Reiniciar</button>
+          <button class="mini-btn" id="btnPause" onclick="togglePause()">Pausar</button>
+        </div>
+      </div>
+
+      <div class="arena-stage" id="arenaStage">
+        <canvas id="arenaCanvas"></canvas>
+        <div class="arena-hint">🖱️ Clique em qualquer ponto da pista para reposicionar o AGV</div>
+      </div>
+
+      <div class="tele-strip">
+        <div class="tele-card">
+          <div class="tele-label">Leitura Binária (O1..O5)</div>
+          <div class="tele-val" id="teleBinary" style="color:var(--green);">0 0 1 0 0</div>
+        </div>
+        <div class="tele-card">
+          <div class="tele-label">Erro de Posição</div>
+          <div class="tele-val" id="teleError" style="color:var(--accent);">0 (Centro)</div>
+        </div>
+        <div class="tele-card">
+          <div class="tele-label">Voltas / Progresso</div>
+          <div class="tele-val" id="teleLaps" style="color:var(--amber);">0 voltas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA 3: PRINCÍPIO ÓPTICO DO TCRT5000 + BARRAS PWM DOS MOTORES -->
+    <div class="card">
+      <div class="card-header">
+        <span>Princípio Óptico — Reflexão IR (TCRT5000)</span>
+        <span style="color:var(--danger); font-size:11.5px;">Emissor IR + Fototransistor</span>
+      </div>
+
+      <div class="optical-wrap">
+        <svg id="opticalSvg" viewBox="0 0 340 270" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="pwm-bars">
+        <div class="bar-row">
+          <div class="bar-head">
+            <span style="color:#4ade80;">Canal A — Motores Esquerda (NA: GPIO 26)</span>
+            <span id="pwmLeftLbl" style="font-family:Consolas; color:#4ade80;">+170 (67%)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="barLeft" style="width:67%; background:#22c55e;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head">
+            <span style="color:#fbbf24;">Canal B — Motores Direita (NB: GPIO 13)</span>
+            <span id="pwmRightLbl" style="font-family:Consolas; color:#fbbf24;">+170 (67%)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="barRight" style="width:67%; background:#f59e0b;"></div></div>
+        </div>
+      </div>
+
+      <div class="explain-box" id="explainBox">
+        <strong>Princípio do TCRT5000:</strong> Superfícies <strong>brancas refletem</strong> a luz infravermelha para o fototransistor; a <strong>faixa preta absorve</strong> o feixe IR, permitindo ao microcontrolador identificar onde está a linha.
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TELA 2: TABELA VERDADE & CÓDIGO ESP32 ==================== -->
+  <section id="screen2" class="screen">
+    <div class="card">
+      <div class="card-header">
+        <span>Tabela Verdade do Seguidor de Linha (TCRT5000 → Ponte H L298N)</span>
+        <span style="color:var(--muted); font-size:12px;">Clique em qualquer combinação para simular na bancada</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cenário na Pista</th>
+              <th>O1 (G4)</th>
+              <th>O2 (G35)</th>
+              <th>O3 (G34)</th>
+              <th>O4 (G36)</th>
+              <th>O5 (G39)</th>
+              <th>Erro</th>
+              <th>Ação nos Motores (Esq / Dir)</th>
+            </tr>
+          </thead>
+          <tbody id="truthBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>Código ESP32 — Seguidor de Linha (WeMos D1 R32)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="copyCode(this)">Copiar Código</button>
+          <button class="mini-btn active" onclick="switchScreen(1)">Voltar ao Simulador</button>
+        </div>
+      </div>
+      <pre class="code-box" id="liveCode"></pre>
+      <div class="screen2-tip">
+        <strong>Atenção aos pinos do ESP32 (WeMos D1 R32):</strong> Os pinos <strong>GPIO 34, 35, 36 e 39</strong> são <em>somente entrada (Input Only)</em> — por isso no esquemático <strong>AGV 4WD - Chassi</strong> eles foram escolhidos perfeitamente para ler o módulo <strong>TCRT5000</strong>! Pressione <strong>Tab</strong> para voltar ao simulador.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ==================== ESTADOS E TABELA DE CENÁRIOS ====================
+  const SCENARIOS = [
+    { id: 'center',   name: 'Centralizado na Linha',        bits: [0,0,1,0,0], err:  0, action: 'Frente Reto (PWM = PWM)' },
+    { id: 'soft_l',   name: 'Desvio Leve p/ Esquerda',      bits: [0,1,0,0,0], err: -1, action: 'Curva Suave Esq. (Esq↓ / Dir↑)' },
+    { id: 'med_l',    name: 'Linha entre O2 e O3',          bits: [0,1,1,0,0], err: -0.5, action: 'Ajuste Fino Esq. (Esq↓ / Dir↑)' },
+    { id: 'hard_l',   name: 'Curva Fechada à Esquerda',     bits: [1,0,0,0,0], err: -2, action: 'Giro Forte Esq. (Esq Ré / Dir↑)' },
+    { id: 'soft_r',   name: 'Desvio Leve p/ Direita',       bits: [0,0,0,1,0], err:  1, action: 'Curva Suave Dir. (Esq↑ / Dir↓)' },
+    { id: 'med_r',    name: 'Linha entre O3 e O4',          bits: [0,0,1,1,0], err:  0.5, action: 'Ajuste Fino Dir. (Esq↑ / Dir↓)' },
+    { id: 'hard_r',   name: 'Curva Fechada à Direita',      bits: [0,0,0,0,1], err:  2, action: 'Giro Forte Dir. (Esq↑ / Dir Ré)' },
+    { id: 'cross',    name: 'Cruzamento / Faixa Horizontal',bits: [1,1,1,1,1], err:  0, action: 'Segue Reto Devagar' },
+    { id: 'lost',     name: 'Fora da Linha (Sem Leitura)',  bits: [0,0,0,0,0], err:  9, action: 'Busca p/ Último Lado Visto' }
+  ];
+
+  const sim = {
+    screen: 1,
+    mode: 'auto',          // 'auto' | 'bench'
+    track: 'oval',         // 'oval' | 's' | 'cross'
+    paused: false,
+    lineIsHigh: true,
+    basePwm: 170,
+    gain: 1.0,
+    sensors: [false, false, true, false, false], // true = detectou linha preta
+    benchSensors: [false, false, true, false, false],
+    lastErr: 0,
+    pwmL: 170,
+    pwmR: 170,
+    decisionTitle: 'CENTRALIZADO — FRENTE RETO',
+    decisionColor: '#22c55e',
+    decisionExplain: '',
+    laps: 0,
+    prevSideOfStart: false
+  };
+
+  const car = {
+    x: 200,
+    y: 200,
+    angle: 0,
+    wheelL: 0,
+    wheelR: 0,
+    trail: []
+  };
+
+  // ==================== GERAÇÃO DE TRAÇADOS DA PISTA (POLILINHA FECHADA) ====================
+  let trackPoints = [];
+
+  function buildTrackPoints(W, H, type) {
+    const pts = [];
+    const cx = W / 2, cy = H / 2;
+    const rx = Math.max(80, W * 0.37);
+    const ry = Math.max(65, H * 0.35);
+    const N = 220;
+
+    if (type === 'oval') {
+      // Retângulo bem arredondado (pista industrial)
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const c = Math.cos(t), s = Math.sin(t);
+        const exp = 0.62; // superelipse suave
+        const x = cx + Math.sign(c) * Math.pow(Math.abs(c), exp) * rx;
+        const y = cy + Math.sign(s) * Math.pow(Math.abs(s), exp) * ry;
+        pts.push({ x, y });
+      }
+    } else if (type === 's') {
+      // Circuito com curvas em "S" acentuadas
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const x = cx + Math.cos(t) * rx * (0.86 + 0.16 * Math.cos(2 * t));
+        const y = cy + Math.sin(t) * ry * (0.78 + 0.28 * Math.sin(2 * t));
+        pts.push({ x, y });
+      }
+    } else {
+      // Figura em "8" com cruzamento central
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const x = cx + Math.sin(t) * rx * 0.98;
+        const y = cy + Math.sin(t) * Math.cos(t) * ry * 1.85;
+        pts.push({ x, y });
+      }
+    }
+    return pts;
+  }
+
+  function distPointToSegmentSq(px, py, ax, ay, bx, by) {
+    const abx = bx - ax, aby = by - ay;
+    const lenSq = abx * abx + aby * aby || 1;
+    let t = ((px - ax) * abx + (py - ay) * aby) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const dx = px - (ax + t * abx);
+    const dy = py - (ay + t * aby);
+    return dx * dx + dy * dy;
+  }
+
+  function isPointOnBlackLine(px, py) {
+    const lineHalfW = 9.0;
+    const threshSq = lineHalfW * lineHalfW;
+    const len = trackPoints.length;
+    for (let i = 0; i < len; i++) {
+      const a = trackPoints[i];
+      const b = trackPoints[(i + 1) % len];
+      if (distPointToSegmentSq(px, py, a.x, a.y, b.x, b.y) <= threshSq) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function sampleTrackSensors() {
+    const fx = Math.cos(car.angle), fy = Math.sin(car.angle);
+    const rx = -Math.sin(car.angle), ry = Math.cos(car.angle);
+    const offsets = [-18, -9, 0, 9, 18];
+    const res = [];
+    for (const off of offsets) {
+      const sx = car.x + fx * 28 + rx * off;
+      const sy = car.y + fy * 28 + ry * off;
+      res.push(isPointOnBlackLine(sx, sy));
+    }
+    return res;
+  }
+
+  // ==================== LÓGICA DO SEGUIDOR DE LINHA (5 CANAIS) ====================
+  function computeController(s) {
+    const [s1, s2, s3, s4, s5] = s;
+    const base = sim.basePwm;
+    const g = sim.gain;
+    const clamp = v => Math.max(-255, Math.min(255, Math.round(v)));
+
+    // Contagem de sensores ativos
+    const count = (s1?1:0) + (s2?1:0) + (s3?1:0) + (s4?1:0) + (s5?1:0);
+
+    if (count >= 4) {
+      sim.lastErr = 0;
+      return {
+        pwmL: clamp(base * 0.8),
+        pwmR: clamp(base * 0.8),
+        errText: '0 (Cruz.)',
+        title: 'CRUZAMENTO DETECTADO — SEGUIR RETO',
+        color: '#c084fc',
+        explain: 'Quase todos os sensores (<code>O1..O5</code>) detectaram linha preta simultaneamente (cruzamento ou faixa de parada). O AGV mantém os dois canais equilibrados para atravessar reto.'
+      };
+    }
+
+    if (count === 0) {
+      const turn = clamp(base * 0.85);
+      if (sim.lastErr < 0) {
+        return {
+          pwmL: -turn * 0.55,
+          pwmR: turn,
+          errText: 'Perdida (←)',
+          title: 'LINHA PERDIDA — BUSCANDO À ESQUERDA',
+          color: '#ef4444',
+          explain: 'Nenhum sensor detecta a linha (<code>00000</code>). Usando a memória do último erro negativo, o controlador gira para a esquerda até reencontrar a faixa.'
+        };
+      } else if (sim.lastErr > 0) {
+        return {
+          pwmL: turn,
+          pwmR: -turn * 0.55,
+          errText: 'Perdida (→)',
+          title: 'LINHA PERDIDA — BUSCANDO À DIREITA',
+          color: '#ef4444',
+          explain: 'Nenhum sensor detecta a linha (<code>00000</code>). Usando a memória do último erro positivo, o controlador gira para a direita até reencontrar a faixa.'
+        };
+      }
+      return {
+        pwmL: clamp(base * 0.7),
+        pwmR: clamp(base * 0.7),
+        errText: 'Sem linha',
+        title: 'SEM LINHA — AVANÇO LENTO',
+        color: '#94a3b8',
+        explain: 'Nenhum dos 5 sensores detecta a faixa preta. Em bancada, clique em O1–O5 para testar a resposta.'
+      };
+    }
+
+    // Erro ponderado de -2 (O1) a +2 (O5)
+    const weights = [-2, -1, 0, 1, 2];
+    let sum = 0;
+    for (let i = 0; i < 5; i++) if (s[i]) sum += weights[i];
+    const err = sum / count;
+    sim.lastErr = err;
+
+    if (Math.abs(err) < 0.15) {
+      return {
+        pwmL: base,
+        pwmR: base,
+        errText: '0 (Centro)',
+        title: 'CENTRALIZADO — FRENTE RETO',
+        color: '#22c55e',
+        explain: 'O sensor central <strong>O3 (GPIO 34)</strong> está sobre a linha preta. Os dois canais recebem o mesmo PWM, mantendo o AGV em linha reta.'
+      };
+    }
+
+    // Controle proporcional diferencial + contra-rotação nas extremidades (O1 ou O5)
+    const diff = err * (base * 0.58) * g;
+    let pL = base + diff;
+    let pR = base - diff;
+
+    if (err <= -1.6) {
+      pL = -base * 0.45 * g;
+      pR = Math.min(255, base * 1.15);
+    } else if (err >= 1.6) {
+      pL = Math.min(255, base * 1.15);
+      pR = -base * 0.45 * g;
+    }
+
+    const dirName = err < 0 ? 'ESQUERDA' : 'DIREITA';
+    const strength = Math.abs(err) >= 1.5 ? 'CURVA FECHADA' : 'CORREÇÃO SUAVE';
+    return {
+      pwmL: clamp(pL),
+      pwmR: clamp(pR),
+      errText: `${err > 0 ? '+' : ''}${err.toFixed(1)}`,
+      title: `${strength} À ${dirName}`,
+      color: Math.abs(err) >= 1.5 ? '#f59e0b' : '#38bdf8',
+      explain: err < 0
+        ? `A linha deslocou para a <strong>esquerda</strong> (erro = <code>${err.toFixed(1)}</code>). O controlador reduz/inverte o <strong>Canal A (Esquerda)</strong> e acelera o <strong>Canal B (Direita)</strong> para trazer O3 de volta ao centro.`
+        : `A linha deslocou para a <strong>direita</strong> (erro = <code>+${err.toFixed(1)}</code>). O controlador acelera o <strong>Canal A (Esquerda)</strong> e reduz/inverte o <strong>Canal B (Direita)</strong> para trazer O3 de volta ao centro.`
+    };
+  }
+
+  // ==================== CONTROLES DE UI ====================
+  function switchScreen(n) {
+    sim.screen = n;
+    document.getElementById('screen1').classList.toggle('active', n === 1);
+    document.getElementById('screen2').classList.toggle('active', n === 2);
+    document.getElementById('tab1').classList.toggle('active', n === 1);
+    document.getElementById('tab2').classList.toggle('active', n === 2);
+    if (n === 1) requestAnimationFrame(resizeArena);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    document.getElementById('btnFs').textContent = document.fullscreenElement ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+    setTimeout(resizeArena, 120);
+  });
+
+  function setMode(m) {
+    sim.mode = m;
+    document.getElementById('btnAuto').classList.toggle('active', m === 'auto');
+    document.getElementById('btnBench').classList.toggle('active', m === 'bench');
+    if (m === 'bench') {
+      sim.benchSensors = [...sim.sensors];
+    }
+    syncAllUI();
+  }
+
+  function selectTrack(t) {
+    sim.track = t;
+    ['oval', 's', 'cross'].forEach(k => document.getElementById(`trk_${k}`).classList.toggle('active', k === t));
+    trackPoints = buildTrackPoints(canvas.width, canvas.height, t);
+    resetCarOnTrack();
+  }
+
+  function toggleBenchSensor(idx) {
+    if (sim.mode !== 'bench') {
+      sim.benchSensors = [...sim.sensors];
+      setMode('bench');
+    }
+    sim.benchSensors[idx] = !sim.benchSensors[idx];
+    sim.sensors = [...sim.benchSensors];
+    syncAllUI();
+  }
+
+  function applyScenario(id) {
+    const sc = SCENARIOS.find(x => x.id === id);
+    if (!sc) return;
+    sim.benchSensors = sc.bits.map(b => b === 1);
+    sim.sensors = [...sim.benchSensors];
+    sim.mode = 'bench';
+    document.getElementById('btnAuto').classList.remove('active');
+    document.getElementById('btnBench').classList.add('active');
+    syncAllUI();
+  }
+
+  function setLogicHigh(isHigh) {
+    sim.lineIsHigh = isHigh;
+    document.getElementById('btnHigh').classList.toggle('active', isHigh);
+    document.getElementById('btnLow').classList.toggle('active', !isHigh);
+    lastOpticalSig = '';
+    lastCodeSig = '';
+    syncAllUI();
+  }
+
+  function updateBasePwm(v) {
+    sim.basePwm = Number(v);
+    document.getElementById('valBasePwm').textContent = `${v} (${Math.round(v/255*100)}%)`;
+  }
+
+  function updateGain(v) {
+    sim.gain = Number(v) / 100;
+    document.getElementById('valGain').textContent = `${sim.gain.toFixed(1)}x`;
+  }
+
+  function clearTrail() { car.trail = []; }
+
+  function resetCarOnTrack() {
+    if (!trackPoints.length) return;
+    const p0 = trackPoints[0];
+    const p1 = trackPoints[1];
+    car.x = p0.x;
+    car.y = p0.y;
+    car.angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    car.trail = [];
+    sim.lastErr = 0;
+    sim.laps = 0;
+  }
+
+  function togglePause() {
+    sim.paused = !sim.paused;
+    const b = document.getElementById('btnPause');
+    b.textContent = sim.paused ? 'Continuar' : 'Pausar';
+    b.classList.toggle('active', sim.paused);
+  }
+
+  // ==================== DIAGRAMA ÓPTICO DO TCRT5000 (SVG) ====================
+  let lastOpticalSig = '';
+
+  function renderOpticalSVG() {
+    const sig = sim.sensors.map(b => b ? '1' : '0').join('') + (sim.lineIsHigh ? 'H' : 'L');
+    if (sig === lastOpticalSig) return;
+    lastOpticalSig = sig;
+
+    const svg = document.getElementById('opticalSvg');
+    const xs = [46, 108, 170, 232, 294];
+    const gpios = ['G4', 'G35', 'G34', 'G36', 'G39'];
+
+    let modulesSvg = '';
+    let floorBlocks = '';
+
+    for (let i = 0; i < 5; i++) {
+      const x = xs[i];
+      const onBlack = sim.sensors[i];
+      const outBit = sim.lineIsHigh ? (onBlack ? 1 : 0) : (onBlack ? 0 : 1);
+
+      // Piso abaixo do sensor: preto se detectou linha, branco caso contrário
+      floorBlocks += `
+        <rect x="${x - 28}" y="205" width="56" height="32" rx="4"
+              fill="${onBlack ? '#020617' : '#e2e8f0'}"
+              stroke="${onBlack ? '#22c55e' : '#94a3b8'}" stroke-width="2"/>
+        <text x="${x}" y="225" text-anchor="middle" fill="${onBlack ? '#cbd5e1' : '#0f172a'}" font-size="10.5" font-weight="900">
+          ${onBlack ? 'PRETO' : 'BRANCO'}
+        </text>
+      `;
+
+      // Feixe IR saindo do Emissor (esquerda) e refletindo ou sendo absorvido!
+      const irRays = onBlack
+        ? `
+          <line x1="${x - 8}" y1="115" x2="${x}" y2="203" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <text x="${x}" y="197" text-anchor="middle" fill="#f87171" font-size="10" font-weight="900">✕ ABSORVE</text>
+        `
+        : `
+          <line x1="${x - 8}" y1="115" x2="${x}" y2="203" stroke="#ef4444" stroke-width="2.5"/>
+          <line x1="${x}" y1="203" x2="${x + 8}" y2="115" stroke="#38bdf8" stroke-width="2.5"/>
+          <polygon points="${x+8},115 ${x+3},124 ${x+12},124" fill="#38bdf8"/>
+          <text x="${x}" y="197" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="900">↺ REFLETE</text>
+        `;
+
+      modulesSvg += `
+        <!-- Corpo TCRT5000 -->
+        <rect x="${x - 22}" y="66" width="44" height="48" rx="6" fill="#1e293b" stroke="${onBlack ? '#22c55e' : '#475569'}" stroke-width="2"/>
+        <!-- Emissor IR (azul escuro) e Fototransistor (preto) -->
+        <circle cx="${x - 8}" cy="100" r="6" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.5"/>
+        <circle cx="${x + 8}" cy="100" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+        <!-- LED indicador do canal -->
+        <circle cx="${x}" cy="79" r="5" fill="${onBlack ? '#22c55e' : '#334155'}"/>
+        <!-- Rótulo e saída digital -->
+        <text x="${x}" y="42" text-anchor="middle" fill="#f1f5f9" font-size="12.5" font-weight="900">O${i + 1}</text>
+        <text x="${x}" y="57" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Consolas">${gpios[i]}</text>
+        <rect x="${x - 16}" y="243" width="32" height="20" rx="4" fill="${outBit ? 'rgba(34,197,94,0.25)' : '#1e293b'}" stroke="${outBit ? '#22c55e' : '#475569'}"/>
+        <text x="${x}" y="257" text-anchor="middle" fill="${outBit ? '#4ade80' : '#94a3b8'}" font-size="12" font-weight="900" font-family="Consolas">${outBit}</text>
+        ${irRays}
+      `;
+    }
+
+    svg.innerHTML = `
+      <text x="170" y="20" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="900">BARRA ÓPTICA TCRT5000 (5 CANAIS) — VISTA FRONTAL</text>
+      <rect x="16" y="60" width="308" height="10" rx="3" fill="#0f172a" stroke="#334155"/>
+      ${floorBlocks}
+      ${modulesSvg}
+    `;
+  }
+
+  // ==================== TABELA VERDADE & CÓDIGO AO VIVO ====================
+  function renderTruthTable() {
+    const bitCell = b => {
+      const out = sim.lineIsHigh ? b : (b ? 0 : 1);
+      return `<td class="${out ? 'b1' : 'b0'}">${out}</td>`;
+    };
+    document.getElementById('truthBody').innerHTML = SCENARIOS.map(sc => `
+      <tr data-sc="${sc.id}" onclick="applyScenario('${sc.id}')">
+        <td class="left-align">${sc.name}</td>
+        ${sc.bits.map(bitCell).join('')}
+        <td style="font-family:Consolas; font-weight:800; color:#38bdf8;">${sc.err === 9 ? '?' : (sc.err > 0 ? '+' + sc.err : sc.err)}</td>
+        <td style="font-weight:700; color:#e2e8f0;">${sc.action}</td>
+      </tr>
+    `).join('');
+  }
+
+  let lastCodeSig = '';
+
+  function updateLiveCode(ctrl) {
+    const sig = `${sim.sensors.join('')}_${ctrl.pwmL}_${ctrl.pwmR}_${sim.lineIsHigh}`;
+    if (sig === lastCodeSig) return;
+    lastCodeSig = sig;
+
+    const hl = b => b ? '<span class="hi">HIGH</span>' : '<span class="lo">LOW</span>';
+    const readVal = b => sim.lineIsHigh ? (b ? '1' : '0') : (b ? '0' : '1');
+    const n1 = ctrl.pwmL > 0, n2 = ctrl.pwmL < 0;
+    const n3 = ctrl.pwmR > 0, n4 = ctrl.pwmR < 0;
+
+    document.getElementById('liveCode').innerHTML =
+`<span class="cm">// Seguidor de Linha TCRT5000 (5 canais) — WeMos D1 R32</span>
+<span class="cm">// Leitura atual [O1..O5]: ${sim.sensors.map(readVal).join(' ')}  -> ${ctrl.title}</span>
+
+<span class="cm">// 1) Leitura dos 5 canais do TCRT5000 (Esquemático Rev. 1.0)</span>
+<span class="fn">bool</span> s1 = <span class="fn">digitalRead</span>(<span class="num">4</span>)  == ${hl(sim.lineIsHigh)}; <span class="cm">// O1 = ${readVal(sim.sensors[0])}</span>
+<span class="fn">bool</span> s2 = <span class="fn">digitalRead</span>(<span class="num">35</span>) == ${hl(sim.lineIsHigh)}; <span class="cm">// O2 = ${readVal(sim.sensors[1])}</span>
+<span class="fn">bool</span> s3 = <span class="fn">digitalRead</span>(<span class="num">34</span>) == ${hl(sim.lineIsHigh)}; <span class="cm">// O3 = ${readVal(sim.sensors[2])}</span>
+<span class="fn">bool</span> s4 = <span class="fn">digitalRead</span>(<span class="num">36</span>) == ${hl(sim.lineIsHigh)}; <span class="cm">// O4 = ${readVal(sim.sensors[3])}</span>
+<span class="fn">bool</span> s5 = <span class="fn">digitalRead</span>(<span class="num">39</span>) == ${hl(sim.lineIsHigh)}; <span class="cm">// O5 = ${readVal(sim.sensors[4])}</span>
+
+<span class="cm">// 2) Saída aplicada na Ponte H L298N</span>
+<span class="fn">digitalWrite</span>(<span class="num">25</span>, ${hl(n1)});  <span class="fn">digitalWrite</span>(<span class="num">27</span>, ${hl(n2)});  <span class="cm">// Esq (N1/N2)</span>
+<span class="fn">analogWrite</span>(<span class="num">26</span>, <span class="num">${Math.abs(ctrl.pwmL)}</span>);   <span class="cm">// NA (ENA) = ${Math.round(Math.abs(ctrl.pwmL)/255*100)}%</span>
+
+<span class="fn">digitalWrite</span>(<span class="num">14</span>, ${hl(n3)});  <span class="fn">digitalWrite</span>(<span class="num">12</span>, ${hl(n4)});  <span class="cm">// Dir (N3/N4)</span>
+<span class="fn">analogWrite</span>(<span class="num">13</span>, <span class="num">${Math.abs(ctrl.pwmR)}</span>);   <span class="cm">// NB (ENB) = ${Math.round(Math.abs(ctrl.pwmR)/255*100)}%</span>`;
+  }
+
+  function copyCode(btn) {
+    navigator.clipboard.writeText(document.getElementById('liveCode').innerText).then(() => {
+      const old = btn.innerText;
+      btn.innerText = 'Copiado!';
+      setTimeout(() => btn.innerText = old, 1400);
+    });
+  }
+
+  function syncAllUI() {
+    const ctrl = computeController(sim.sensors);
+    sim.pwmL = ctrl.pwmL;
+    sim.pwmR = ctrl.pwmR;
+
+    // Botões O1..O5
+    const bitsOut = sim.sensors.map(b => sim.lineIsHigh ? (b ? 1 : 0) : (b ? 0 : 1));
+    for (let i = 0; i < 5; i++) {
+      document.getElementById(`btnS${i + 1}`).classList.toggle('detected', sim.sensors[i]);
+      document.getElementById(`bitS${i + 1}`).textContent = bitsOut[i];
+    }
+
+    // Status global e telemetria
+    document.getElementById('globalDecision').textContent = ctrl.title;
+    const dot = document.getElementById('globalDot');
+    dot.style.background = ctrl.color;
+    dot.style.boxShadow = `0 0 12px ${ctrl.color}`;
+    document.getElementById('explainBox').innerHTML = `<strong>Decisão do Controlador:</strong> ${ctrl.explain}`;
+    document.getElementById('teleBinary').textContent = bitsOut.join(' ');
+    document.getElementById('teleError').textContent = ctrl.errText;
+    document.getElementById('teleLaps').textContent = `${sim.laps} ${sim.laps === 1 ? 'volta' : 'voltas'}`;
+
+    // Barras PWM
+    const pctL = Math.round(Math.abs(ctrl.pwmL) / 255 * 100);
+    const pctR = Math.round(Math.abs(ctrl.pwmR) / 255 * 100);
+    document.getElementById('pwmLeftLbl').textContent = `${ctrl.pwmL >= 0 ? '+' : ''}${ctrl.pwmL} (${pctL}%)`;
+    document.getElementById('pwmRightLbl').textContent = `${ctrl.pwmR >= 0 ? '+' : ''}${ctrl.pwmR} (${pctR}%)`;
+    const barL = document.getElementById('barLeft');
+    const barR = document.getElementById('barRight');
+    barL.style.width = `${pctL}%`;
+    barL.style.background = ctrl.pwmL < 0 ? '#ef4444' : '#22c55e';
+    barR.style.width = `${pctR}%`;
+    barR.style.background = ctrl.pwmR < 0 ? '#ef4444' : '#f59e0b';
+
+    // Destaque na tabela verdade
+    const curStr = sim.sensors.map(b => b ? '1' : '0').join('');
+    document.querySelectorAll('#truthBody tr').forEach(r => {
+      const sc = SCENARIOS.find(x => x.id === r.dataset.sc);
+      r.classList.toggle('active-row', sc && sc.bits.join('') === curStr);
+    });
+
+    renderOpticalSVG();
+    updateLiveCode(ctrl);
+  }
+
+  // ==================== ARENA 2D (CANVAS) ====================
+  const canvas = document.getElementById('arenaCanvas');
+  const stage = document.getElementById('arenaStage');
+  const ctx = canvas.getContext('2d');
+  let arenaReady = false;
+
+  function resizeArena() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width < 60 || rect.height < 60) return;
+    canvas.width = Math.round(rect.width);
+    canvas.height = Math.round(rect.height);
+    trackPoints = buildTrackPoints(canvas.width, canvas.height, sim.track);
+    if (!arenaReady) {
+      arenaReady = true;
+      resetCarOnTrack();
+    } else {
+      resetCarOnTrack();
+    }
+  }
+  window.addEventListener('resize', resizeArena);
+
+  // Clicar na pista reposiciona o carrinho no ponto mais próximo da linha
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    let bestIdx = 0, bestD = Infinity;
+    for (let i = 0; i < trackPoints.length; i++) {
+      const d = Math.hypot(trackPoints[i].x - mx, trackPoints[i].y - my);
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    const p0 = trackPoints[bestIdx];
+    const p1 = trackPoints[(bestIdx + 1) % trackPoints.length];
+    car.x = p0.x;
+    car.y = p0.y;
+    car.angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    car.trail = [];
+    if (sim.mode === 'bench') setMode('auto');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'Tab') { e.preventDefault(); switchScreen(sim.screen === 1 ? 2 : 1); }
+    else if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  });
+
+  function drawArena() {
+    const W = canvas.width, H = canvas.height;
+    if (W < 20 || H < 20) return;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grade industrial
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // Pista (fundo branco + linha guia preta central)
+    if (trackPoints.length > 2) {
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(trackPoints[0].x, trackPoints[0].y);
+      for (let i = 1; i < trackPoints.length; i++) ctx.lineTo(trackPoints[i].x, trackPoints[i].y);
+      ctx.closePath();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 54;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 18;
+      ctx.stroke();
+
+      // Marca de largada
+      const s0 = trackPoints[0];
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(s0.x, s0.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Rastro
+    if (car.trail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(car.trail[0].x, car.trail[0].y);
+      for (let i = 1; i < car.trail.length; i++) ctx.lineTo(car.trail[i].x, car.trail[i].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // AGV 4WD visto de cima
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle + Math.PI / 2);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.roundRect(-27, -33, 58, 70, 9);
+    ctx.fill();
+
+    // 4 Rodas
+    function wheel(wx, wy, phase, col) {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(wx - 7, wy - 13, 14, 26, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      const off = ((phase % 8) + 8) % 8 - 4;
+      for (let k = -1; k <= 1; k++) {
+        const yy = wy + k * 7 + off * 0.6;
+        if (yy > wy - 10 && yy < wy + 10) {
+          ctx.beginPath(); ctx.moveTo(wx - 5, yy); ctx.lineTo(wx + 5, yy); ctx.stroke();
+        }
+      }
+    }
+
+    wheel(-28, -18, car.wheelL, '#22c55e');
+    wheel(-28,  18, car.wheelL, '#22c55e');
+    wheel( 28, -18, car.wheelR, '#f59e0b');
+    wheel( 28,  18, car.wheelR, '#f59e0b');
+
+    // Chassi
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-22, -32, 44, 64, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Barra frontal dos 5 sensores TCRT5000 (em destaque!)
+    ctx.fillStyle = '#020617';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-23, -33, 46, 9);
+    ctx.strokeRect(-23, -33, 46, 9);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = sim.sensors[i] ? '#22c55e' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-18 + i * 9, -28.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // WeMos + Ponte H
+    ctx.fillStyle = '#2563eb'; ctx.fillRect(-14, -15, 28, 17);
+    ctx.fillStyle = '#b91c1c'; ctx.fillRect(-14, 6, 28, 19);
+
+    ctx.restore();
+  }
+
+  // ==================== LOOP PRINCIPAL (60 FPS) ====================
+  let lastNow = performance.now();
+
+  function tick(now) {
+    const dt = Math.min((now - lastNow) / 1000, 0.04);
+    lastNow = now;
+
+    if (canvas.width > 50 && !sim.paused) {
+      if (sim.mode === 'auto') {
+        sim.sensors = sampleTrackSensors();
+        syncAllUI();
+
+        const maxSpeed = 165;
+        const wheelBase = 52;
+        const vL = (sim.pwmL / 255) * maxSpeed;
+        const vR = (sim.pwmR / 255) * maxSpeed;
+
+        const v = (vL + vR) / 2;
+        const omega = (vL - vR) / wheelBase;
+
+        car.angle += omega * dt;
+        car.x += Math.cos(car.angle) * v * dt;
+        car.y += Math.sin(car.angle) * v * dt;
+
+        // Mantém na arena
+        car.x = Math.max(34, Math.min(canvas.width - 34, car.x));
+        car.y = Math.max(34, Math.min(canvas.height - 34, car.y));
+
+        car.wheelL -= vL * dt * 0.24;
+        car.wheelR -= vR * dt * 0.24;
+
+        // Contagem de voltas ao cruzar o ponto inicial
+        if (trackPoints.length) {
+          const nearStart = Math.hypot(car.x - trackPoints[0].x, car.y - trackPoints[0].y) < 22;
+          if (nearStart && !sim.prevSideOfStart && car.trail.length > 40) {
+            sim.laps++;
+          }
+          sim.prevSideOfStart = nearStart;
+        }
+
+        const last = car.trail[car.trail.length - 1];
+        if (!last || Math.hypot(car.x - last.x, car.y - last.y) > 4) {
+          car.trail.push({ x: car.x, y: car.y });
+          if (car.trail.length > 420) car.trail.shift();
+        }
+      }
+    }
+
+    if (sim.screen === 1) {
+      drawArena();
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Inicialização
+  renderTruthTable();
+  resizeArena();
+  syncAllUI();
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
