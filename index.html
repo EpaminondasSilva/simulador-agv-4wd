@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simuladores AGV 4WD — SENAI CAI | Eletrônica Digital</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-hover: #162544;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --senai-red: #e30613;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: radial-gradient(circle at top, #132247 0%, var(--bg) 62%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(12, 20, 38, 0.92);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 18px 24px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--senai-red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+    }
+
+    header p {
+      margin: 6px 0 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    main {
+      flex: 1 1 auto;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 22px;
+    }
+
+    .sim-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .sim-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      background: var(--panel-hover);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .pill-mecanum { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #22c55e; }
+    .pill-ponteh  { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid #f59e0b; }
+
+    .sim-card h2 {
+      margin: 0;
+      font-size: 21px;
+      color: #fff;
+    }
+
+    .sim-card p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 14.5px;
+      line-height: 1.55;
+      flex: 1 1 auto;
+    }
+
+    .features {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .cta {
+      margin-top: 6px;
+      background: var(--accent);
+      color: #061325;
+      font-weight: 800;
+      font-size: 14.5px;
+      text-align: center;
+      padding: 11px 16px;
+      border-radius: 10px;
+      transition: background 0.15s;
+    }
+
+    .sim-card:hover .cta { background: #7dd3fc; }
+
+    .info-bar {
+      background: rgba(16, 26, 48, 0.85);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border-top: 1px solid rgba(42, 62, 102, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">SENAI-SP • CAI • MSEP</div>
+    <h1>Simuladores Interativos — Projeto AGV 4WD</h1>
+    <p>Ambiente virtual de apoio para estudo da Ponte H L298N, controle de trajetórias e cinemática com rodas Mecanum</p>
+  </header>
+
+  <main>
+    <div class="cards">
+      <!-- CARD 1: MECANUM -->
+      <a class="sim-card" href="./simulador_mecanum_agv_4wd.html">
+        <div class="card-top">
+          <div class="icon-box">🤖</div>
+          <span class="pill pill-mecanum">2x Ponte H • 4 Canais</span>
+        </div>
+        <h2>Simulador AGV 4WD Mecanum</h2>
+        <p>Visualize o carrinho seguindo linha com 5 sensores <strong>TCRT5000</strong> e desviando lateralmente de obstáculos com <strong>HC-SR04</strong> e <strong>rodas Mecanum</strong>.</p>
+        <ul class="features">
+          <li>Modo Automático (Seguidor + Desvio Lateral) com obstáculo arrastável;</li>
+          <li>Modo Manual omnidirecional + teste individual das 4 rodas (FL, FR, RL, RR);</li>
+          <li>Vetores a 45° em "X", Display LCD 16x2 I2C e código ESP32 ao vivo (Tela 2).</li>
+        </ul>
+        <div class="cta">Abrir Simulador Mecanum →</div>
+      </a>
+
+      <!-- CARD 2: PONTE H DUAL -->
+      <a class="sim-card" href="./simulador_ponte_h_agv_4wd.html">
+        <div class="card-top">
+          <div class="icon-box">⚡</div>
+          <span class="pill pill-ponteh">1x Ponte H • 2 Canais</span>
+        </div>
+        <h2>Simulador Ponte H Dual (L298N)</h2>
+        <p>Entenda como os transistores internos (<strong>Q1–Q8</strong>) invertem a polaridade nos canais <strong>Esquerdo</strong> e <strong>Direito</strong> para criar curvas, giros e freio elétrico.</p>
+        <ul class="features">
+          <li>Controle direto de N1, N2, N3, N4 e PWM (NA/NB) do WeMos D1 R32;</li>
+          <li>Fluxo de corrente animado (+12V → GND) e pista 2D com rastro;</li>
+          <li>Tabela Verdade clicável e código ESP32 em tempo real (Tela 2).</li>
+        </ul>
+        <div class="cta">Abrir Simulador Ponte H Dual →</div>
+      </a>
+    </div>
+
+    <div class="info-bar">
+      <strong>Dica de uso em aula e no projetor (16:9):</strong> dentro de cada simulador, utilize o botão <strong>Tela Cheia</strong> no canto superior direito e pressione a tecla <strong>Tab</strong> para alternar rapidamente entre o <em>Simulador Visual (Tela 1)</em> e a <em>Tabela Verdade + Código ESP32 (Tela 2)</em>.
+    </div>
+  </main>
+
+  <footer>
+    Situação de Aprendizagem MSEP — Protótipo AGV 4WD (WeMos D1 R32 / ESP32 • Esquemático SELDI-2)
+  </footer>
+
+</body>
+</html>

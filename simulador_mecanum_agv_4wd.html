@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador AGV 4WD Mecanum — Seguidor + Desvio Lateral (16:9) | SENAI</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-2: #162442;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --purple: #c084fc;
+      --senai-red: #e30613;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* ==================== HEADER PROJETOR 16:9 ==================== */
+    header {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #0c1426 0%, #172554 58%, #1e1b4b 100%);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .badge-senai {
+      background: var(--senai-red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 5px;
+      letter-spacing: 0.7px;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(7, 13, 26, 0.88);
+      border: 2px solid var(--border);
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .screen-tab, .fs-btn {
+      background: #13203b;
+      color: #cbd5e1;
+      border: 1.5px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s;
+    }
+
+    .screen-tab:hover, .fs-btn:hover { border-color: var(--accent); color: #fff; }
+
+    .screen-tab.active {
+      background: var(--accent);
+      color: #061325;
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    /* ==================== TELAS ==================== */
+    .screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 11px;
+      display: none;
+    }
+
+    .screen.active { display: grid; }
+
+    #screen1 {
+      grid-template-columns: 325px 1.25fr 0.95fr;
+      gap: 11px;
+    }
+
+    #screen2 {
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+
+    .card-header {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 7px;
+      margin-bottom: 9px;
+    }
+
+    /* ==================== COLUNA 1: CONTROLES ==================== */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #081020;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+    }
+
+    .mode-btn {
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s;
+    }
+
+    .mode-btn.active {
+      background: #172554;
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56,189,248,0.25);
+    }
+
+    .sub-box {
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .sub-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .action-btn {
+      width: 100%;
+      background: #1d4ed8;
+      color: #fff;
+      border: 1.5px solid #60a5fa;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      margin-bottom: 7px;
+      transition: all 0.13s;
+    }
+
+    .action-btn:hover { background: #2563eb; transform: translateY(-1px); }
+
+    .action-btn.warn {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    .action-btn.warn:hover { background: rgba(245, 158, 11, 0.34); }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .opt-btn {
+      background: #0b1222;
+      color: #cbd5e1;
+      border: 1.5px solid #334155;
+      border-radius: 7px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .opt-btn.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    /* Keypad Mecanum (3x3 direcional + giros) */
+    .mecanum-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .pad-btn {
+      background: #0b1222;
+      border: 1.5px solid #3b4f75;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      font-family: inherit;
+      transition: all 0.12s;
+    }
+
+    .pad-btn:hover { border-color: var(--accent); background: #1e3157; }
+    .pad-btn.active { background: rgba(56, 189, 248, 0.26); border-color: var(--accent); color: #fff; }
+    .pad-btn.stop { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fecaca; }
+
+    /* Controle individual das 4 rodas */
+    .wheel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .wheel-ctrl {
+      background: #0b1222;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 7px;
+    }
+
+    .wheel-ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .wheel-tri {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+    }
+
+    .tri-btn {
+      background: #162442;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      border-radius: 5px;
+      padding: 4px 0;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: Consolas, monospace;
+    }
+
+    .tri-btn.on-pos { background: var(--green); color: #052e16; border-color: var(--green); }
+    .tri-btn.on-neg { background: var(--amber); color: #451a03; border-color: var(--amber); }
+    .tri-btn.on-zero { background: #475569; color: #fff; border-color: #94a3b8; }
+
+    .slider-row {
+      margin-top: 7px;
+      background: #0b1222;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* ==================== COLUNA 2: ARENA 2D ==================== */
+    .arena-tools {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-btn:hover { border-color: var(--accent); }
+    .mini-btn.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
+
+    .arena-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      cursor: grab;
+    }
+
+    .arena-stage:active { cursor: grabbing; }
+
+    #arenaCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .drag-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(7, 13, 26, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Barra inferior da Arena: TCRT5000 + HC-SR04 */
+    .sensors-strip {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .sensor-card {
+      background: #0b1222;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sensor-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .tcrt-leds {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .tcrt-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      color: #94a3b8;
+      font-family: Consolas, monospace;
+      transition: all 0.1s;
+    }
+
+    .tcrt-dot.on {
+      background: #22c55e;
+      border-color: #86efac;
+      color: #052e16;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .ultra-val {
+      font-family: Consolas, monospace;
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .ultra-val.alert { color: #f87171; }
+
+    /* ==================== COLUNA 3: DIAGRAMA MECANUM + LCD I2C ==================== */
+    .mecanum-svg-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #mecanumSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Display LCD 16x2 I2C realista */
+    .lcd-bezel {
+      flex: 0 0 auto;
+      margin-top: 9px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      border-radius: 9px;
+      padding: 7px 10px;
+    }
+
+    .lcd-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .lcd-screen {
+      background: #133c85;
+      border: 2px solid #0b2452;
+      border-radius: 5px;
+      padding: 7px 10px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #e0f2fe;
+      text-shadow: 0 0 8px rgba(186, 230, 253, 0.7);
+      line-height: 1.35;
+      white-space: pre;
+    }
+
+    .explain-box {
+      flex: 0 0 auto;
+      margin-top: 9px;
+      background: rgba(56, 189, 248, 0.11);
+      border-left: 4px solid var(--accent);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #f1f5f9;
+    }
+
+    /* ==================== TELA 2: TABELA MECANUM + CÓDIGO ESP32 ==================== */
+    .table-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1.5px solid var(--border);
+      padding: 9px 7px;
+      text-align: center;
+    }
+
+    th {
+      background: #172554;
+      color: #fff;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+    }
+
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+    tbody tr:hover { background: #1a2d52; }
+    tbody tr.active-row { background: rgba(56, 189, 248, 0.28); outline: 2px solid var(--accent); }
+
+    td.left-align { text-align: left; font-weight: 700; padding-left: 11px; }
+
+    .m-pos { color: #4ade80; font-weight: 900; font-family: Consolas, monospace; font-size: 15px; }
+    .m-neg { color: #fbbf24; font-weight: 900; font-family: Consolas, monospace; font-size: 15px; }
+    .m-zero { color: #94a3b8; font-weight: 700; font-family: Consolas, monospace; font-size: 15px; }
+
+    pre.code-box {
+      flex: 1 1 auto;
+      margin: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 17px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: #e2e8f0;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    .fn  { color: #38bdf8; font-weight: 700; }
+    .num { color: #fbbf24; font-weight: 700; }
+    .cm  { color: #64748b; }
+    .hi  { color: #4ade80; font-weight: 800; }
+    .lo  { color: #f87171; font-weight: 800; }
+
+    .screen2-tip {
+      flex: 0 0 auto;
+      margin-top: 10px;
+      background: rgba(34, 197, 94, 0.12);
+      border-left: 4px solid var(--green);
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1100px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      #screen1, #screen2 { grid-template-columns: 1fr; }
+      .arena-stage { height: 400px; }
+      .mecanum-svg-wrap { height: 320px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ==================== BARRA SUPERIOR ==================== -->
+  <header>
+    <div class="brand-group">
+      <span class="badge-senai">SENAI • CAI</span>
+      <span class="brand-title">AGV 4WD Mecanum — Seguidor de Linha + Desvio Lateral</span>
+    </div>
+
+    <div class="status-pill">
+      <span class="status-dot" id="globalDot"></span>
+      <span id="globalStateText">SEGUINDO LINHA</span>
+    </div>
+
+    <div class="nav-actions">
+      <button class="screen-tab active" id="tab1" onclick="switchScreen(1)">🖥️ Tela 1: Simulador (16:9)</button>
+      <button class="screen-tab" id="tab2" onclick="switchScreen(2)">📋 Tela 2: Tabela &amp; Código</button>
+      <button class="fs-btn" id="btnFs" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+    </div>
+  </header>
+
+  <!-- ==================== TELA 1: SIMULADOR 16:9 PROJETOR ==================== -->
+  <main id="screen1" class="screen active">
+    <!-- COLUNA 1: CONTROLES -->
+    <div class="left-col">
+      <!-- SELETOR DE MODO -->
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btnModeAuto" onclick="setMode('auto')">🤖 Auto (Seguidor)</button>
+        <button class="mode-btn" id="btnModeManual" onclick="setMode('manual')">🎮 Manual Mecanum</button>
+      </div>
+
+      <!-- PAINEL MODO AUTOMÁTICO -->
+      <div class="sub-box" id="panelAuto">
+        <div class="sub-title">
+          <span>Controle da Pista &amp; Obstáculo</span>
+          <span style="color:var(--green);">FSM Ativa</span>
+        </div>
+        <button class="action-btn" onclick="placeObstacleAhead()">📦 Colocar Obstáculo na Frente</button>
+        <button class="action-btn warn" onclick="toggleObstacleVisibility()" id="btnToggleObs">🚫 Ocultar Obstáculo</button>
+
+        <div style="font-size:11.5px; color:var(--muted); font-weight:700; margin: 4px 0 6px;">Lado do Desvio Lateral (Strafing):</div>
+        <div class="row-2">
+          <button class="opt-btn active" id="btnSideRight" onclick="setAvoidSide(true)">Desviar Direita ➡</button>
+          <button class="opt-btn" id="btnSideLeft" onclick="setAvoidSide(false)">⬅ Desviar Esquerda</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Distância de Detecção HC-SR04</span>
+            <span style="color:var(--accent); font-family:Consolas;" id="distThreshVal">20 cm</span>
+          </div>
+          <input type="range" id="distThresh" min="12" max="35" value="20" oninput="updateDistThresh(this.value)">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Velocidade da Simulação</span>
+            <span style="color:var(--purple); font-family:Consolas;" id="speedScaleVal">1.0x</span>
+          </div>
+          <input type="range" id="speedScale" min="40" max="160" value="100" oninput="updateSpeedScale(this.value)">
+        </div>
+      </div>
+
+      <!-- PAINEL MODO MANUAL MECANUM -->
+      <div class="sub-box" id="panelManual" style="display:none;">
+        <div class="sub-title">
+          <span>Trajetórias Omnidirecionais</span>
+          <span style="color:var(--muted);">W/A/S/D • Q/E</span>
+        </div>
+        <div class="mecanum-pad">
+          <button class="pad-btn" data-mv="diag_fe" onclick="setManualMove('diag_fe')">↖ Diag. FE</button>
+          <button class="pad-btn" data-mv="frente"  onclick="setManualMove('frente')">⬆️ Frente</button>
+          <button class="pad-btn" data-mv="diag_fd" onclick="setManualMove('diag_fd')">↗ Diag. FD</button>
+          <button class="pad-btn" data-mv="esq"     onclick="setManualMove('esq')">⬅️ Lado Esq.</button>
+          <button class="pad-btn stop" data-mv="parar" onclick="setManualMove('parar')">🛑 Parar</button>
+          <button class="pad-btn" data-mv="dir"     onclick="setManualMove('dir')">➡️ Lado Dir.</button>
+          <button class="pad-btn" data-mv="diag_te" onclick="setManualMove('diag_te')">↙ Diag. TE</button>
+          <button class="pad-btn" data-mv="re"      onclick="setManualMove('re')">⬇️ Ré</button>
+          <button class="pad-btn" data-mv="diag_td" onclick="setManualMove('diag_td')">↘ Diag. TD</button>
+        </div>
+        <div class="row-2">
+          <button class="pad-btn" data-mv="girar_esq" onclick="setManualMove('girar_esq')">🔄 Girar Esq. (Q)</button>
+          <button class="pad-btn" data-mv="girar_dir" onclick="setManualMove('girar_dir')">🔁 Girar Dir. (E)</button>
+        </div>
+      </div>
+
+      <!-- CONTROLE INDIVIDUAL DAS 4 RODAS (PONTE H + PONTE H2) -->
+      <div class="sub-box" style="flex: 1 1 auto;">
+        <div class="sub-title">
+          <span>4 Canais Independentes (L298N x2)</span>
+          <span style="color:var(--muted); font-size:10px;">Clique p/ testar</span>
+        </div>
+        <div class="wheel-grid">
+          <div class="wheel-ctrl">
+            <div class="wheel-ctrl-head"><span style="color:#4ade80;">FL (Ponte H • A)</span><span style="color:var(--muted);">25/27</span></div>
+            <div class="wheel-tri">
+              <button class="tri-btn" id="wFL_neg" onclick="setSingleWheel('fl', -1)">-</button>
+              <button class="tri-btn" id="wFL_zero" onclick="setSingleWheel('fl', 0)">0</button>
+              <button class="tri-btn" id="wFL_pos" onclick="setSingleWheel('fl', 1)">+</button>
+            </div>
+          </div>
+          <div class="wheel-ctrl">
+            <div class="wheel-ctrl-head"><span style="color:#fbbf24;">FR (Ponte H • B)</span><span style="color:var(--muted);">14/12</span></div>
+            <div class="wheel-tri">
+              <button class="tri-btn" id="wFR_neg" onclick="setSingleWheel('fr', -1)">-</button>
+              <button class="tri-btn" id="wFR_zero" onclick="setSingleWheel('fr', 0)">0</button>
+              <button class="tri-btn" id="wFR_pos" onclick="setSingleWheel('fr', 1)">+</button>
+            </div>
+          </div>
+          <div class="wheel-ctrl">
+            <div class="wheel-ctrl-head"><span style="color:#38bdf8;">RL (Ponte H2 • A)</span><span style="color:var(--muted);">2/18</span></div>
+            <div class="wheel-tri">
+              <button class="tri-btn" id="wRL_neg" onclick="setSingleWheel('rl', -1)">-</button>
+              <button class="tri-btn" id="wRL_zero" onclick="setSingleWheel('rl', 0)">0</button>
+              <button class="tri-btn" id="wRL_pos" onclick="setSingleWheel('rl', 1)">+</button>
+            </div>
+          </div>
+          <div class="wheel-ctrl">
+            <div class="wheel-ctrl-head"><span style="color:#c084fc;">RR (Ponte H2 • B)</span><span style="color:var(--muted);">19/23</span></div>
+            <div class="wheel-tri">
+              <button class="tri-btn" id="wRR_neg" onclick="setSingleWheel('rr', -1)">-</button>
+              <button class="tri-btn" id="wRR_zero" onclick="setSingleWheel('rr', 0)">0</button>
+              <button class="tri-btn" id="wRR_pos" onclick="setSingleWheel('rr', 1)">+</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:8px; font-size:11.5px; color:var(--muted); line-height:1.35;">
+          <strong>Dica:</strong> Na pista, <strong>arraste a caixa laranja</strong> com o mouse para testar o desvio lateral em qualquer trecho!
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA 2: ARENA 2D COM PISTA, SENSORES E OBSTÁCULO ARRASTÁVEL -->
+    <div class="card">
+      <div class="card-header">
+        <span>Pista Industrial SELDI-2 — AGV 4WD Mecanum</span>
+        <div class="arena-tools">
+          <button class="mini-btn" onclick="clearTrail()">Limpar Rastro</button>
+          <button class="mini-btn" onclick="resetSimulation()">Reiniciar AGV</button>
+          <button class="mini-btn" id="btnPause" onclick="togglePause()">Pausar</button>
+        </div>
+      </div>
+
+      <div class="arena-stage" id="arenaStage">
+        <canvas id="arenaCanvas"></canvas>
+        <div class="drag-badge">🖱️ Arraste o obstáculo na pista para testar o desvio lateral</div>
+      </div>
+
+      <div class="sensors-strip">
+        <div class="sensor-card">
+          <div>
+            <div class="sensor-label">TCRT5000 (5 Canais)</div>
+            <div style="font-size:10px; color:var(--muted); font-family:Consolas;">GPIO 4 • 35 • 34 • 36 • 39</div>
+          </div>
+          <div class="tcrt-leds">
+            <div class="tcrt-dot" id="ledS1">1</div>
+            <div class="tcrt-dot" id="ledS2">2</div>
+            <div class="tcrt-dot" id="ledS3">3</div>
+            <div class="tcrt-dot" id="ledS4">4</div>
+            <div class="tcrt-dot" id="ledS5">5</div>
+          </div>
+        </div>
+        <div class="sensor-card">
+          <div>
+            <div class="sensor-label">Ultrassônico HC-SR04</div>
+            <div style="font-size:10px; color:var(--muted); font-family:Consolas;">TRIG 16 • ECO 17</div>
+          </div>
+          <div class="ultra-val" id="ultraText">&gt; 60 cm</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA 3: CINEMÁTICA DAS 4 RODAS MECANUM + LCD 16x2 I2C -->
+    <div class="card">
+      <div class="card-header">
+        <span>Vetores das 4 Rodas Mecanum ("X")</span>
+        <span style="color:var(--green); font-size:11.5px;">2x Ponte H L298N</span>
+      </div>
+
+      <div class="mecanum-svg-wrap">
+        <svg id="mecanumSvg" viewBox="0 0 320 330" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="lcd-bezel">
+        <div class="lcd-title">
+          <span>Display LCD 16x2 I2C (0x27)</span>
+          <span>SDA: 21 • SCL: 22</span>
+        </div>
+        <div class="lcd-screen" id="lcdScreen">AGV 4WD MECANUM
+Seguindo Linha..</div>
+      </div>
+
+      <div class="explain-box" id="explainBox">
+        <strong>Cinemática Mecanum:</strong> Os roletes a 45° em configuração "X" permitem combinar forças diagonais. Quando FL/RR avançam (+) e FR/RL recuam (-), as forças longitudinais se anulam e o carrinho <strong>desloca perfeitamente de lado</strong>!
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TELA 2: TABELA MECANUM & CÓDIGO ESP32 ==================== -->
+  <section id="screen2" class="screen">
+    <div class="card">
+      <div class="card-header">
+        <span>Tabela de Movimentos Mecanum — PONTE H (Diant.) + PONTE H2 (Tras.)</span>
+        <span style="color:var(--muted); font-size:12px;">Clique em qualquer linha para testar no modo manual</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Movimento / Trajetória</th>
+              <th>FL (25/27)</th>
+              <th>FR (14/12)</th>
+              <th>RL (2/18)</th>
+              <th>RR (19/23)</th>
+              <th>Força Resultante</th>
+            </tr>
+          </thead>
+          <tbody id="mecanumTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>Código ESP32 ao Vivo (WeMos D1 R32 — PONTE H + PONTE H2)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="copyCode(this)">Copiar Código</button>
+          <button class="mini-btn active" onclick="switchScreen(1)">Voltar ao Simulador</button>
+        </div>
+      </div>
+      <pre class="code-box" id="liveCode"></pre>
+      <div class="screen2-tip">
+        <strong>Por que precisamos de 2 Pontes H (4 canais)?</strong> Observe nas linhas <em>Deslocar Direita</em> e <em>Deslocar Esquerda</em>: as rodas <strong>FL</strong> e <strong>RL</strong> (ambas do lado esquerdo) giram em <strong>sentidos opostos</strong>! Pressione <strong>Tab</strong> para alternar rapidamente para o simulador no projetor.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ==================== CONFIGURAÇÃO E ESTADOS ====================
+  const MOVES = [
+    { id: 'frente',    name: 'Frente (Reto)',              fl:  1, fr:  1, rl:  1, rr:  1, res: '⬆ 0° (Frente)' },
+    { id: 're',        name: 'Marcha Ré',                  fl: -1, fr: -1, rl: -1, rr: -1, res: '⬇ 180° (Ré)' },
+    { id: 'dir',       name: 'Lado Direito (Strafing →)',  fl:  1, fr: -1, rl: -1, rr:  1, res: '➡ 90° (Lateral Dir.)' },
+    { id: 'esq',       name: 'Lado Esquerdo (Strafing ←)', fl: -1, fr:  1, rl:  1, rr: -1, res: '⬅ 270° (Lateral Esq.)' },
+    { id: 'diag_fd',   name: 'Diagonal Frente-Direita',    fl:  1, fr:  0, rl:  0, rr:  1, res: '↗ 45°' },
+    { id: 'diag_fe',   name: 'Diagonal Frente-Esquerda',   fl:  0, fr:  1, rl:  1, rr:  0, res: '↖ 315°' },
+    { id: 'diag_td',   name: 'Diagonal Trás-Direita',      fl:  0, fr: -1, rl: -1, rr:  0, res: '↘ 135°' },
+    { id: 'diag_te',   name: 'Diagonal Trás-Esquerda',     fl: -1, fr:  0, rl:  0, rr: -1, res: '↙ 225°' },
+    { id: 'girar_dir', name: 'Girar no Eixo (Horário)',    fl:  1, fr: -1, rl:  1, rr: -1, res: '🔁 Rotação Horária' },
+    { id: 'girar_esq', name: 'Girar no Eixo (Anti-hor.)',  fl: -1, fr:  1, rl: -1, rr:  1, res: '🔄 Rotação Anti-hor.' },
+    { id: 'parar',     name: 'Parado / Freio',             fl:  0, fr:  0, rl:  0, rr:  0, res: '⏹ Imóvel' }
+  ];
+
+  const sim = {
+    screen: 1,
+    mode: 'auto',          // 'auto' | 'manual'
+    paused: false,
+    avoidRight: true,
+    distThreshCm: 20,
+    speedScale: 1.0,
+    manualMoveId: 'parar',
+    fsmState: 'SEGUINDO_LINHA',
+    fsmTimer: 0,
+    strafeTimeSpent: 0,
+    lastLineDir: 0,
+    distCm: 99,
+    sensors: [false, false, true, false, false],
+    // Velocidades normalizadas das 4 rodas (-1 a +1)
+    w: { fl: 0, fr: 0, rl: 0, rr: 0 }
+  };
+
+  const car = {
+    x: 200,
+    y: 200,
+    angle: 0, // radianos (0 = direita, -PI/2 = cima)
+    phase: { fl: 0, fr: 0, rl: 0, rr: 0 },
+    trail: []
+  };
+
+  // Obstáculo arrastável (em coordenadas da Arena)
+  const obstacle = {
+    visible: true,
+    x: 340,
+    y: 95,
+    w: 44,
+    h: 44,
+    dragging: false,
+    offX: 0,
+    offY: 0
+  };
+
+  const PIXELS_PER_CM = 3.0; // 20 cm = 60 px
+
+  // ==================== GEOMETRIA DA PISTA (RETÂNGULO ARREDONDADO) ====================
+  function getTrackMetrics(W, H) {
+    const padX = Math.max(88, W * 0.17);
+    const padY = Math.max(82, H * 0.19);
+    const rx = W / 2;
+    const ry = H / 2;
+    const halfW = Math.max(60, W / 2 - padX);
+    const halfH = Math.max(50, H / 2 - padY);
+    const cornerR = Math.min(68, halfW * 0.55, halfH * 0.65);
+    return { cx: rx, cy: ry, halfW, halfH, cornerR, lineHalfWidth: 8.5 };
+  }
+
+  // Distância exata de um ponto (px, py) até a linha central do retângulo arredondado
+  function distToTrackCenterline(px, py, m) {
+    const dx = Math.abs(px - m.cx) - (m.halfW - m.cornerR);
+    const dy = Math.abs(py - m.cy) - (m.halfH - m.cornerR);
+    const outsideDist = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+    const insideDist = Math.min(Math.max(dx, dy), 0);
+    const sdf = outsideDist + insideDist - m.cornerR; // 0 exatamente na linha!
+    return Math.abs(sdf);
+  }
+
+  // ==================== INTERSEÇÃO DO FEIXE HC-SR04 COM OBSTÁCULO ====================
+  function measureUltrasonicCm() {
+    if (!obstacle.visible) return 99.0;
+    const maxDistPx = 185; // ~61 cm
+    const frontX = car.x + Math.cos(car.angle) * 32;
+    const frontY = car.y + Math.sin(car.angle) * 32;
+    const left = obstacle.x - obstacle.w / 2;
+    const right = obstacle.x + obstacle.w / 2;
+    const top = obstacle.y - obstacle.h / 2;
+    const bottom = obstacle.y + obstacle.h / 2;
+
+    let bestPx = maxDistPx;
+    const rayAngles = [car.angle - 0.11, car.angle, car.angle + 0.11];
+
+    for (const ang of rayAngles) {
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      for (let d = 2; d <= maxDistPx; d += 3) {
+        const px = frontX + dx * d;
+        const py = frontY + dy * d;
+        if (px >= left && px <= right && py >= top && py <= bottom) {
+          if (d < bestPx) bestPx = d;
+          break;
+        }
+      }
+    }
+    return bestPx / PIXELS_PER_CM;
+  }
+
+  // ==================== LEITURA DOS 5 SENSORES TCRT5000 ====================
+  function sampleLineSensors(m) {
+    // Barra frontal 28px à frente do centro, 5 sensores espaçados 7.5px lateralmente
+    const fx = Math.cos(car.angle), fy = Math.sin(car.angle);
+    const rx = -Math.sin(car.angle), ry = Math.cos(car.angle);
+    const offsets = [-15, -7.5, 0, 7.5, 15];
+    const readings = [];
+    for (const off of offsets) {
+      const sx = car.x + fx * 28 + rx * off;
+      const sy = car.y + fy * 28 + ry * off;
+      readings.push(distToTrackCenterline(sx, sy, m) <= m.lineHalfWidth);
+    }
+    sim.sensors = readings;
+    return readings;
+  }
+
+  // ==================== MÁQUINA DE ESTADOS DO MODO AUTOMÁTICO ====================
+  function stepAutoFSM(dt, m) {
+    const [s1, s2, s3, s4, s5] = sampleLineSensors(m);
+    const anyLine = s1 || s2 || s3 || s4 || s5;
+    sim.distCm = measureUltrasonicCm();
+    const distLivre = sim.distThreshCm + 6;
+
+    sim.fsmTimer += dt;
+
+    switch (sim.fsmState) {
+      case 'SEGUINDO_LINHA':
+        if (sim.distCm <= sim.distThreshCm) {
+          sim.fsmState = 'DESLOCANDO_LADO_SAIDA';
+          sim.fsmTimer = 0;
+          sim.strafeTimeSpent = 0;
+          setWheels(0, 0, 0, 0);
+          return;
+        }
+        // Seguidor proporcional suave usando os 5 canais TCRT5000
+        if (s3 && !s1 && !s5) {
+          sim.lastLineDir = 0;
+          setWheels(0.75, 0.75, 0.75, 0.75);
+        } else if (s2 && !s4) {
+          sim.lastLineDir = -1;
+          setWheels(0.32, 0.78, 0.32, 0.78);
+        } else if (s4 && !s2) {
+          sim.lastLineDir = 1;
+          setWheels(0.78, 0.32, 0.78, 0.32);
+        } else if (s1) {
+          sim.lastLineDir = -2;
+          setWheels(-0.45, 0.80, -0.45, 0.80);
+        } else if (s5) {
+          sim.lastLineDir = 2;
+          setWheels(0.80, -0.45, 0.80, -0.45);
+        } else {
+          if (sim.lastLineDir < 0) setWheels(-0.55, 0.65, -0.55, 0.65);
+          else if (sim.lastLineDir > 0) setWheels(0.65, -0.55, 0.65, -0.55);
+          else setWheels(0.60, 0.60, 0.60, 0.60);
+        }
+        break;
+
+      case 'DESLOCANDO_LADO_SAIDA':
+        if (sim.avoidRight) setWheels(0.88, -0.88, -0.88, 0.88);
+        else                setWheels(-0.88, 0.88, 0.88, -0.88);
+
+        if (sim.distCm >= distLivre) {
+          sim.strafeTimeSpent = sim.fsmTimer;
+          sim.fsmState = 'FOLGA_LATERAL';
+          sim.fsmTimer = 0;
+        } else if (sim.fsmTimer > 3.2) {
+          // Proteção se chegar muito perto da borda
+          sim.avoidRight = !sim.avoidRight;
+          syncSideButtons();
+          sim.fsmTimer = 0;
+        }
+        break;
+
+      case 'FOLGA_LATERAL':
+        if (sim.avoidRight) setWheels(0.88, -0.88, -0.88, 0.88);
+        else                setWheels(-0.88, 0.88, 0.88, -0.88);
+
+        if (sim.fsmTimer >= 0.42) {
+          sim.strafeTimeSpent += 0.42;
+          sim.fsmState = 'AVANCANDO_CONTORNO';
+          sim.fsmTimer = 0;
+        }
+        break;
+
+      case 'AVANCANDO_CONTORNO':
+        if (sim.distCm <= sim.distThreshCm) {
+          sim.fsmState = 'DESLOCANDO_LADO_SAIDA';
+          sim.fsmTimer = 0;
+          break;
+        }
+        setWheels(0.75, 0.75, 0.75, 0.75);
+        if (sim.fsmTimer >= 1.25) {
+          sim.fsmState = 'RETORNANDO_PARA_LINHA';
+          sim.fsmTimer = 0;
+        }
+        break;
+
+      case 'RETORNANDO_PARA_LINHA':
+        // Strafing no sentido oposto até os sensores TCRT5000 encontrarem a linha
+        if (sim.avoidRight) setWheels(-0.88, 0.88, 0.88, -0.88);
+        else                setWheels(0.88, -0.88, -0.88, 0.88);
+
+        if (anyLine) {
+          sim.fsmState = 'SEGUINDO_LINHA';
+          sim.fsmTimer = 0;
+          sim.lastLineDir = 0;
+        } else if (sim.fsmTimer > Math.max(2.6, sim.strafeTimeSpent + 1.2)) {
+          // Caso o obstáculo estivesse numa curva e a linha mudou de ângulo, retorna ao seguidor suavemente
+          sim.fsmState = 'SEGUINDO_LINHA';
+          sim.fsmTimer = 0;
+        }
+        break;
+    }
+  }
+
+  function setWheels(fl, fr, rl, rr) {
+    sim.w.fl = fl; sim.w.fr = fr; sim.w.rl = rl; sim.w.rr = rr;
+  }
+
+  // ==================== CONTROLES DE UI ====================
+  function switchScreen(n) {
+    sim.screen = n;
+    document.getElementById('screen1').classList.toggle('active', n === 1);
+    document.getElementById('screen2').classList.toggle('active', n === 2);
+    document.getElementById('tab1').classList.toggle('active', n === 1);
+    document.getElementById('tab2').classList.toggle('active', n === 2);
+    if (n === 1) requestAnimationFrame(resizeArena);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    document.getElementById('btnFs').textContent = document.fullscreenElement ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+    setTimeout(resizeArena, 120);
+  });
+
+  function setMode(mode) {
+    sim.mode = mode;
+    document.getElementById('btnModeAuto').classList.toggle('active', mode === 'auto');
+    document.getElementById('btnModeManual').classList.toggle('active', mode === 'manual');
+    document.getElementById('panelAuto').style.display = mode === 'auto' ? 'block' : 'none';
+    document.getElementById('panelManual').style.display = mode === 'manual' ? 'block' : 'none';
+    if (mode === 'auto') {
+      sim.fsmState = 'SEGUINDO_LINHA';
+      sim.fsmTimer = 0;
+    } else {
+      setManualMove(sim.manualMoveId || 'parar');
+    }
+    updateUI();
+  }
+
+  function setManualMove(id) {
+    const mv = MOVES.find(m => m.id === id);
+    if (!mv) return;
+    if (sim.mode !== 'manual') setMode('manual');
+    sim.manualMoveId = id;
+    setWheels(mv.fl * 0.85, mv.fr * 0.85, mv.rl * 0.85, mv.rr * 0.85);
+    updateUI();
+  }
+
+  function setSingleWheel(key, dir) {
+    if (sim.mode !== 'manual') {
+      sim.mode = 'manual';
+      document.getElementById('btnModeAuto').classList.remove('active');
+      document.getElementById('btnModeManual').classList.add('active');
+      document.getElementById('panelAuto').style.display = 'none';
+      document.getElementById('panelManual').style.display = 'block';
+    }
+    sim.manualMoveId = null;
+    sim.w[key] = dir * 0.85;
+    updateUI();
+  }
+
+  function setAvoidSide(isRight) {
+    sim.avoidRight = isRight;
+    syncSideButtons();
+  }
+
+  function syncSideButtons() {
+    document.getElementById('btnSideRight').classList.toggle('active', sim.avoidRight);
+    document.getElementById('btnSideLeft').classList.toggle('active', !sim.avoidRight);
+  }
+
+  function updateDistThresh(val) {
+    sim.distThreshCm = Number(val);
+    document.getElementById('distThreshVal').textContent = `${val} cm`;
+  }
+
+  function updateSpeedScale(val) {
+    sim.speedScale = Number(val) / 100;
+    document.getElementById('speedScaleVal').textContent = `${sim.speedScale.toFixed(1)}x`;
+  }
+
+  function toggleObstacleVisibility() {
+    obstacle.visible = !obstacle.visible;
+    document.getElementById('btnToggleObs').textContent = obstacle.visible ? '🚫 Ocultar Obstáculo' : '📦 Mostrar Obstáculo';
+  }
+
+  function placeObstacleAhead() {
+    obstacle.visible = true;
+    document.getElementById('btnToggleObs').textContent = '🚫 Ocultar Obstáculo';
+    const dist = 125;
+    let nx = car.x + Math.cos(car.angle) * dist;
+    let ny = car.y + Math.sin(car.angle) * dist;
+    nx = Math.max(50, Math.min(canvas.width - 50, nx));
+    ny = Math.max(50, Math.min(canvas.height - 50, ny));
+    obstacle.x = nx;
+    obstacle.y = ny;
+  }
+
+  function clearTrail() { car.trail = []; }
+
+  function resetSimulation() {
+    const m = getTrackMetrics(canvas.width, canvas.height);
+    car.x = m.cx - m.halfW * 0.4;
+    car.y = m.cy - m.halfH;
+    car.angle = 0; // seguindo para a direita no topo da pista
+    car.trail = [];
+    sim.fsmState = 'SEGUINDO_LINHA';
+    sim.fsmTimer = 0;
+    sim.lastLineDir = 0;
+    obstacle.x = m.cx + m.halfW * 0.35;
+    obstacle.y = m.cy - m.halfH;
+    obstacle.visible = true;
+    document.getElementById('btnToggleObs').textContent = '🚫 Ocultar Obstáculo';
+  }
+
+  function togglePause() {
+    sim.paused = !sim.paused;
+    const b = document.getElementById('btnPause');
+    b.textContent = sim.paused ? 'Continuar' : 'Pausar';
+    b.classList.toggle('active', sim.paused);
+  }
+
+  // ==================== ATUALIZAÇÃO DE LCD, TABELA, CÓDIGO E BOTÕES ====================
+  function signVal(v) { return v > 0.08 ? 1 : (v < -0.08 ? -1 : 0); }
+
+  function updateUI() {
+    const sFL = signVal(sim.w.fl), sFR = signVal(sim.w.fr), sRL = signVal(sim.w.rl), sRR = signVal(sim.w.rr);
+
+    // Botões das 4 rodas
+    [['FL', sFL], ['FR', sFR], ['RL', sRL], ['RR', sRR]].forEach(([name, s]) => {
+      document.getElementById(`w${name}_neg`).className  = 'tri-btn' + (s === -1 ? ' on-neg' : '');
+      document.getElementById(`w${name}_zero`).className = 'tri-btn' + (s === 0 ? ' on-zero' : '');
+      document.getElementById(`w${name}_pos`).className  = 'tri-btn' + (s === 1 ? ' on-pos' : '');
+    });
+
+    // Destaque dos pads manuais
+    document.querySelectorAll('.pad-btn').forEach(b => {
+      b.classList.toggle('active', sim.mode === 'manual' && b.dataset.mv === sim.manualMoveId);
+    });
+
+    // Identifica movimento correspondente na tabela
+    const matched = MOVES.find(m => m.fl === sFL && m.fr === sFR && m.rl === sRL && m.rr === sRR);
+    document.querySelectorAll('#mecanumTableBody tr').forEach(r => {
+      r.classList.toggle('active-row', matched && r.dataset.mv === matched.id);
+    });
+
+    // Status global + LCD 16x2 + Explicação
+    let stateLabel = '', lcd1 = '', lcd2 = '', dotCol = '#22c55e', explain = '';
+
+    if (sim.mode === 'auto') {
+      switch (sim.fsmState) {
+        case 'SEGUINDO_LINHA':
+          stateLabel = 'AUTO • SEGUINDO LINHA (TCRT5000)';
+          lcd1 = 'AGV 4WD MECANUM ';
+          lcd2 = 'Seguindo Linha..';
+          dotCol = '#22c55e';
+          explain = '<strong>Modo Seguidor:</strong> Os 5 sensores ópticos <strong>TCRT5000</strong> mantêm o AGV centralizado na faixa preta enquanto o <strong>HC-SR04</strong> monitora obstáculos à frente.';
+          break;
+        case 'DESLOCANDO_LADO_SAIDA':
+          stateLabel = sim.avoidRight ? 'OBSTÁCULO! DESLOCANDO DIREITA (MECANUM →)' : 'OBSTÁCULO! DESLOCANDO ESQUERDA (MECANUM ←)';
+          lcd1 = 'OBSTACULO FRENTE';
+          lcd2 = sim.avoidRight ? 'Lado: DIREITA >>' : 'Lado: << ESQ.   ';
+          dotCol = '#ef4444';
+          explain = '<strong>Strafing Lateral Ativo!</strong> As rodas <strong>FL/RR</strong> giram em sentido oposto a <strong>FR/RL</strong>. As forças frente/trás se cancelam e o AGV desloca de lado até o HC-SR04 perder o objeto.';
+          break;
+        case 'FOLGA_LATERAL':
+          stateLabel = 'OBJETO LIBERADO • APLICANDO FOLGA LATERAL';
+          lcd1 = 'OBJETO LIVRE!   ';
+          lcd2 = 'Margem lateral..';
+          dotCol = '#f59e0b';
+          explain = '<strong>Folga Lateral:</strong> O feixe do HC-SR04 já saiu do objeto; o carrinho avança de lado mais alguns centímetros para garantir que a lateral do chassi não raspe no obstáculo.';
+          break;
+        case 'AVANCANDO_CONTORNO':
+          stateLabel = 'CONTORNANDO OBSTÁCULO (AVANÇO RETO)';
+          lcd1 = 'CONTORNANDO...  ';
+          lcd2 = 'Avancando reto  ';
+          dotCol = '#38bdf8';
+          explain = '<strong>Contorno Paralelo:</strong> Todos os 4 motores giram para frente (<code>+,+,+,+</code>), ultrapassando o comprimento do obstáculo com segurança.';
+          break;
+        case 'RETORNANDO_PARA_LINHA':
+          stateLabel = 'RETORNANDO LATERALMENTE PARA A LINHA';
+          lcd1 = 'RETORNANDO...   ';
+          lcd2 = 'Buscando linha  ';
+          dotCol = '#c084fc';
+          explain = '<strong>Retorno Automático:</strong> O AGV inverte o deslocamento lateral Mecanum monitorando os 5 sensores <strong>TCRT5000</strong>. Ao tocar a linha preta, retoma imediatamente o seguimento!';
+          break;
+      }
+    } else {
+      const mvName = matched ? matched.name.toUpperCase() : 'COMBINAÇÃO PERSONALIZADA';
+      stateLabel = `MANUAL • ${mvName}`;
+      lcd1 = 'MODO MANUAL     ';
+      lcd2 = (matched ? matched.name : 'Custom 4 Rodas').slice(0, 16).padEnd(16, ' ');
+      dotCol = '#38bdf8';
+      explain = `<strong>Modo Manual Mecanum (${mvName}):</strong> Observe no diagrama acima como os vetores a 45° de cada roda (<code>FL:${fmtS(sFL)} FR:${fmtS(sFR)} RL:${fmtS(sRL)} RR:${fmtS(sRR)}</code>) se somam para gerar o vetor resultante no centro do chassi.`;
+    }
+
+    document.getElementById('globalStateText').textContent = stateLabel;
+    const dot = document.getElementById('globalDot');
+    dot.style.background = dotCol;
+    dot.style.boxShadow = `0 0 12px ${dotCol}`;
+    document.getElementById('lcdScreen').textContent = `${lcd1}\n${lcd2}`;
+    document.getElementById('explainBox').innerHTML = explain;
+
+    // LEDs TCRT5000 e Ultrassônico
+    for (let i = 0; i < 5; i++) {
+      document.getElementById(`ledS${i + 1}`).classList.toggle('on', sim.sensors[i]);
+    }
+    const ultraEl = document.getElementById('ultraText');
+    if (sim.distCm >= 60) {
+      ultraEl.textContent = '> 60 cm';
+      ultraEl.classList.remove('alert');
+    } else {
+      ultraEl.textContent = `${sim.distCm.toFixed(1)} cm`;
+      ultraEl.classList.toggle('alert', sim.distCm <= sim.distThreshCm);
+    }
+
+    // Código ESP32 ao vivo (Tela 2)
+    updateLiveCode(sFL, sFR, sRL, sRR, stateLabel);
+  }
+
+  function fmtS(s) { return s > 0 ? '+' : (s < 0 ? '-' : '0'); }
+
+  let lastCodeSig = '';
+
+  function updateLiveCode(fl, fr, rl, rr, title) {
+    const pwm = s => Math.round(Math.abs(s) * 200);
+    const sig = `${fl}_${fr}_${rl}_${rr}_${pwm(sim.w.fl)}_${pwm(sim.w.fr)}_${pwm(sim.w.rl)}_${pwm(sim.w.rr)}_${title}`;
+    if (sig === lastCodeSig) return;
+    lastCodeSig = sig;
+
+    const hl = b => b ? '<span class="hi">HIGH</span>' : '<span class="lo">LOW</span>';
+    const inA = s => s > 0;
+    const inB = s => s < 0;
+
+    document.getElementById('liveCode').innerHTML =
+`<span class="cm">// Esquemático AGV 4WD — PONTE H + PONTE H2 (WeMos D1 R32)</span>
+<span class="cm">// Estado atual: ${title}</span>
+
+<span class="cm">// === PONTE H 1 (Dianteira) ===</span>
+<span class="cm">// FL (Dianteiro Esquerdo)</span>
+<span class="fn">digitalWrite</span>(<span class="num">25</span>, ${hl(inA(fl))});  <span class="cm">// N1 (IN1)</span>
+<span class="fn">digitalWrite</span>(<span class="num">27</span>, ${hl(inB(fl))});  <span class="cm">// N2 (IN2)</span>
+<span class="fn">analogWrite</span>(<span class="num">26</span>, <span class="num">${pwm(sim.w.fl)}</span>);   <span class="cm">// NA (ENA)</span>
+
+<span class="cm">// FR (Dianteiro Direito)</span>
+<span class="fn">digitalWrite</span>(<span class="num">14</span>, ${hl(inA(fr))});  <span class="cm">// N3 (IN3)</span>
+<span class="fn">digitalWrite</span>(<span class="num">12</span>, ${hl(inB(fr))});  <span class="cm">// N4 (IN4)</span>
+<span class="fn">analogWrite</span>(<span class="num">13</span>, <span class="num">${pwm(sim.w.fr)}</span>);   <span class="cm">// NB (ENB)</span>
+
+<span class="cm">// === PONTE H 2 (Traseira) ===</span>
+<span class="cm">// RL (Traseiro Esquerdo)</span>
+<span class="fn">digitalWrite</span>(<span class="num">2</span>,  ${hl(inA(rl))});  <span class="cm">// N1 (IN1_2)</span>
+<span class="fn">digitalWrite</span>(<span class="num">18</span>, ${hl(inB(rl))});  <span class="cm">// N2 (IN2_2)</span>
+<span class="fn">analogWrite</span>(<span class="num">32</span>, <span class="num">${pwm(sim.w.rl)}</span>);   <span class="cm">// NA (ENA2)</span>
+
+<span class="cm">// RR (Traseiro Direito)</span>
+<span class="fn">digitalWrite</span>(<span class="num">19</span>, ${hl(inA(rr))});  <span class="cm">// N3 (IN3_2)</span>
+<span class="fn">digitalWrite</span>(<span class="num">23</span>, ${hl(inB(rr))});  <span class="cm">// N4 (IN4_2)</span>
+<span class="fn">analogWrite</span>(<span class="num">5</span>,  <span class="num">${pwm(sim.w.rr)}</span>);   <span class="cm">// NB (ENB2)</span>`;
+  }
+
+  function copyCode(btn) {
+    navigator.clipboard.writeText(document.getElementById('liveCode').innerText).then(() => {
+      const old = btn.innerText;
+      btn.innerText = 'Copiado!';
+      setTimeout(() => btn.innerText = old, 1400);
+    });
+  }
+
+  function renderMecanumTable() {
+    const cell = v => v > 0 ? '<td class="m-pos">+ Frente</td>' : (v < 0 ? '<td class="m-neg">- Ré</td>' : '<td class="m-zero">0 Parado</td>');
+    document.getElementById('mecanumTableBody').innerHTML = MOVES.map(m => `
+      <tr data-mv="${m.id}" onclick="setManualMove('${m.id}')">
+        <td class="left-align">${m.name}</td>
+        ${cell(m.fl)}${cell(m.fr)}${cell(m.rl)}${cell(m.rr)}
+        <td style="font-weight:700; color:#e2e8f0;">${m.res}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ==================== DIAGRAMA SVG DAS 4 RODAS MECANUM + VETORES ====================
+  let lastSvgSig = '';
+
+  function renderMecanumVectorSVG() {
+    const sFL = signVal(sim.w.fl), sFR = signVal(sim.w.fr), sRL = signVal(sim.w.rl), sRR = signVal(sim.w.rr);
+    const sig = `${sFL}_${sFR}_${sRL}_${sRR}`;
+    if (sig === lastSvgSig) return;
+    lastSvgSig = sig;
+
+    const svg = document.getElementById('mecanumSvg');
+
+    // Cinemática resultante normalizada
+    const vyFwd = (sim.w.fl + sim.w.fr + sim.w.rl + sim.w.rr) / 4;  // frente = -Y no SVG
+    const vxLat = (sim.w.fl - sim.w.fr - sim.w.rl + sim.w.rr) / 4;  // direita = +X no SVG
+    const omega = (sim.w.fl - sim.w.fr + sim.w.rl - sim.w.rr) / 4;  // horário = +
+
+    function wheelSVG(x, y, s, label, sub, rollerSlope) {
+      // rollerSlope = +1 (\) ou -1 (/) para formar o "X" visto de cima
+      const col = s > 0 ? '#22c55e' : (s < 0 ? '#f59e0b' : '#64748b');
+      const fill = s > 0 ? 'rgba(34,197,94,0.18)' : (s < 0 ? 'rgba(245,158,11,0.18)' : '#0f172a');
+
+      // Linhas de roletes a 45° formando o X
+      let rollers = '';
+      for (let dy = -20; dy <= 20; dy += 10) {
+        const dx = 11 * rollerSlope;
+        rollers += `<line x1="${x - dx}" y1="${y + dy - 5}" x2="${x + dx}" y2="${y + dy + 5}" stroke="${col}" stroke-width="2.2" opacity="0.85"/>`;
+      }
+
+      // Vetor de força diagonal em 45° gerado pela roda Mecanum
+      // FL (\): + gera (+x, -y) | FR (/): + gera (-x, -y) | RL (/): + gera (-x, -y) | RR (\): + gera (+x, -y)
+      let arrow = '';
+      if (s !== 0) {
+        const vx = (rollerSlope > 0 ? 1 : -1) * s * 32;
+        const vy = -s * 32;
+        const tx = x + vx;
+        const ty = y + vy;
+        arrow = `
+          <line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="${tx}" cy="${ty}" r="4.5" fill="${col}"/>
+        `;
+      }
+
+      const txtX = x < 160 ? x - 26 : x + 26;
+      const anchor = x < 160 ? 'end' : 'start';
+      const dirBadge = s > 0 ? '▲ +' : (s < 0 ? '▼ -' : '■ 0');
+
+      return `
+        <rect x="${x - 16}" y="${y - 30}" width="32" height="60" rx="6" fill="${fill}" stroke="${col}" stroke-width="2.5"/>
+        ${rollers}
+        ${arrow}
+        <text x="${txtX}" y="${y - 8}" text-anchor="${anchor}" fill="#f1f5f9" font-size="13" font-weight="900">${label}</text>
+        <text x="${txtX}" y="${y + 8}" text-anchor="${anchor}" fill="${col}" font-size="12.5" font-weight="900" font-family="Consolas">${dirBadge}</text>
+        <text x="${txtX}" y="${y + 22}" text-anchor="${anchor}" fill="#94a3b8" font-size="10" font-family="Consolas">${sub}</text>
+      `;
+    }
+
+    // Vetor resultante gigante no centro do chassi
+    let resultVisual = '';
+    const mag = Math.hypot(vxLat, vyFwd);
+    if (mag > 0.12) {
+      const rx = 160 + (vxLat / Math.max(mag, 0.5)) * 52;
+      const ry = 168 - (vyFwd / Math.max(mag, 0.5)) * 52;
+      const ang = Math.atan2(ry - 168, rx - 160);
+      const ax1 = rx - Math.cos(ang - 0.5) * 14;
+      const ay1 = ry - Math.sin(ang - 0.5) * 14;
+      const ax2 = rx - Math.cos(ang + 0.5) * 14;
+      const ay2 = ry - Math.sin(ang + 0.5) * 14;
+      resultVisual = `
+        <line x1="160" y1="168" x2="${rx}" y2="${ry}" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+        <polygon points="${rx},${ry} ${ax1},${ay1} ${ax2},${ay2}" fill="#38bdf8"/>
+      `;
+    } else if (Math.abs(omega) > 0.15) {
+      const cw = omega > 0;
+      resultVisual = `
+        <path d="${cw ? 'M 135 152 A 30 30 0 1 1 135 186' : 'M 185 152 A 30 30 0 1 0 185 186'}"
+              fill="none" stroke="#c084fc" stroke-width="5.5" stroke-linecap="round"/>
+        <text x="160" y="174" text-anchor="middle" fill="#c084fc" font-size="14" font-weight="900">${cw ? 'HORÁRIO' : 'ANTI-HOR.'}</text>
+      `;
+    } else {
+      resultVisual = `<text x="160" y="173" text-anchor="middle" fill="#64748b" font-size="13" font-weight="800">PARADO</text>`;
+    }
+
+    svg.innerHTML = `
+      <!-- Indicação Frente -->
+      <text x="160" y="20" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="900">▲ FRENTE (HC-SR04 + TCRT5000)</text>
+
+      <!-- Chassi Central -->
+      <rect x="108" y="64" width="104" height="208" rx="14" fill="#13203b" stroke="#475569" stroke-width="2.5"/>
+      <!-- Linhas guia do "X" dos roletes -->
+      <line x1="90" y1="95" x2="230" y2="240" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray="5 5"/>
+      <line x1="230" y1="95" x2="90" y2="240" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray="5 5"/>
+
+      <!-- Eixos conectores -->
+      <line x1="92" y1="102" x2="228" y2="102" stroke="#334155" stroke-width="5"/>
+      <line x1="92" y1="234" x2="228" y2="234" stroke="#334155" stroke-width="5"/>
+
+      <!-- Rótulos das duas Pontes H no chassi -->
+      <rect x="122" y="76" width="76" height="22" rx="4" fill="rgba(239,68,68,0.2)" stroke="#ef4444" stroke-width="1"/>
+      <text x="160" y="91" text-anchor="middle" fill="#fca5a5" font-size="10.5" font-weight="800">PONTE H (1)</text>
+
+      <rect x="122" y="238" width="76" height="22" rx="4" fill="rgba(192,132,252,0.2)" stroke="#c084fc" stroke-width="1"/>
+      <text x="160" y="253" text-anchor="middle" fill="#e9d5ff" font-size="10.5" font-weight="800">PONTE H2</text>
+
+      <!-- 4 Rodas Mecanum em X: FL(\), FR(/), RL(/), RR(\) -->
+      ${wheelSVG(86,  102, sFL, 'FL', 'G25/27', +1)}
+      ${wheelSVG(234, 102, sFR, 'FR', 'G14/12', -1)}
+      ${wheelSVG(86,  234, sRL, 'RL', 'G2/18',  -1)}
+      ${wheelSVG(234, 234, sRR, 'RR', 'G19/23', +1)}
+
+      <!-- Círculo central e Vetor Resultante -->
+      <circle cx="160" cy="168" r="40" fill="rgba(7,13,26,0.85)" stroke="#334155" stroke-width="1.5"/>
+      ${resultVisual}
+
+      <text x="160" y="315" text-anchor="middle" fill="#94a3b8" font-size="11.5" font-weight="700">Roletes superiores formando "X" (vista de cima)</text>
+    `;
+  }
+
+  // ==================== ARENA 2D (CANVAS + DRAG DE OBSTÁCULO) ====================
+  const canvas = document.getElementById('arenaCanvas');
+  const stage = document.getElementById('arenaStage');
+  const ctx = canvas.getContext('2d');
+  let arenaReady = false;
+
+  function resizeArena() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width < 60 || rect.height < 60) return;
+    canvas.width = Math.round(rect.width);
+    canvas.height = Math.round(rect.height);
+    if (!arenaReady) {
+      arenaReady = true;
+      resetSimulation();
+    } else {
+      car.x = Math.min(Math.max(car.x, 40), canvas.width - 40);
+      car.y = Math.min(Math.max(car.y, 40), canvas.height - 40);
+      obstacle.x = Math.min(Math.max(obstacle.x, 40), canvas.width - 40);
+      obstacle.y = Math.min(Math.max(obstacle.y, 40), canvas.height - 40);
+      car.trail = [];
+    }
+  }
+  window.addEventListener('resize', resizeArena);
+
+  // Arrastar obstáculo com o mouse ou toque
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  function onPointerDown(e) {
+    if (!obstacle.visible) return;
+    const p = getCanvasCoords(e);
+    if (Math.abs(p.x - obstacle.x) <= obstacle.w / 2 + 10 && Math.abs(p.y - obstacle.y) <= obstacle.h / 2 + 10) {
+      obstacle.dragging = true;
+      obstacle.offX = obstacle.x - p.x;
+      obstacle.offY = obstacle.y - p.y;
+    }
+  }
+
+  function onPointerMove(e) {
+    if (!obstacle.dragging) return;
+    const p = getCanvasCoords(e);
+    obstacle.x = Math.max(30, Math.min(canvas.width - 30, p.x + obstacle.offX));
+    obstacle.y = Math.max(30, Math.min(canvas.height - 30, p.y + obstacle.offY));
+  }
+
+  function onPointerUp() { obstacle.dragging = false; }
+
+  canvas.addEventListener('mousedown', onPointerDown);
+  window.addEventListener('mousemove', onPointerMove);
+  window.addEventListener('mouseup', onPointerUp);
+  canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+  window.addEventListener('touchmove', onPointerMove, { passive: true });
+  window.addEventListener('touchend', onPointerUp);
+
+  // Atalhos de teclado
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'Tab') { e.preventDefault(); switchScreen(sim.screen === 1 ? 2 : 1); return; }
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp')    { e.preventDefault(); setManualMove('frente'); }
+    else if (k === 's' || e.key === 'ArrowDown')  { e.preventDefault(); setManualMove('re'); }
+    else if (k === 'd' || e.key === 'ArrowRight') { e.preventDefault(); setManualMove('dir'); }
+    else if (k === 'a' || e.key === 'ArrowLeft')  { e.preventDefault(); setManualMove('esq'); }
+    else if (k === 'q') { e.preventDefault(); setManualMove('girar_esq'); }
+    else if (k === 'e') { e.preventDefault(); setManualMove('girar_dir'); }
+    else if (e.code === 'Space') { e.preventDefault(); setManualMove('parar'); }
+  });
+
+  function drawArena() {
+    const W = canvas.width, H = canvas.height;
+    if (W < 20 || H < 20) return;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grade industrial
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // Pista (faixa clara + linha guia preta central)
+    const m = getTrackMetrics(W, H);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.34)';
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    ctx.roundRect(m.cx - m.halfW, m.cy - m.halfH, m.halfW * 2, m.halfH * 2, m.cornerR);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#020617';
+    ctx.lineWidth = m.lineHalfWidth * 2;
+    ctx.beginPath();
+    ctx.roundRect(m.cx - m.halfW, m.cy - m.halfH, m.halfW * 2, m.halfH * 2, m.cornerR);
+    ctx.stroke();
+    ctx.restore();
+
+    // Rastro da trajetória (destacando quando fez desvio lateral!)
+    if (car.trail.length > 1) {
+      ctx.save();
+      ctx.lineWidth = 3.5;
+      for (let i = 1; i < car.trail.length; i++) {
+        ctx.strokeStyle = car.trail[i].avoiding ? 'rgba(245, 158, 11, 0.92)' : 'rgba(56, 189, 248, 0.78)';
+        ctx.beginPath();
+        ctx.moveTo(car.trail[i - 1].x, car.trail[i - 1].y);
+        ctx.lineTo(car.trail[i].x, car.trail[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Obstáculo industrial arrastável
+    if (obstacle.visible) {
+      ctx.save();
+      ctx.translate(obstacle.x, obstacle.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(-obstacle.w / 2 + 4, -obstacle.h / 2 + 4, obstacle.w, obstacle.h);
+
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-obstacle.w / 2, -obstacle.h / 2, obstacle.w, obstacle.h);
+      ctx.strokeRect(-obstacle.w / 2, -obstacle.h / 2, obstacle.w, obstacle.h);
+
+      // Listras de alerta
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-obstacle.w / 2 + 5, -obstacle.h / 2 + 5);
+      ctx.lineTo(obstacle.w / 2 - 5, obstacle.h / 2 - 5);
+      ctx.moveTo(obstacle.w / 2 - 5, -obstacle.h / 2 + 5);
+      ctx.lineTo(-obstacle.w / 2 + 5, obstacle.h / 2 - 5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText('OBJETO', 0, -obstacle.h / 2 - 6);
+      ctx.restore();
+    }
+
+    // Cone do sensor ultrassônico HC-SR04
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle);
+    const beamLen = Math.min(sim.distCm * PIXELS_PER_CM, 180);
+    const alertBeam = sim.distCm <= sim.distThreshCm;
+    ctx.fillStyle = alertBeam ? 'rgba(239, 68, 68, 0.28)' : 'rgba(56, 189, 248, 0.16)';
+    ctx.strokeStyle = alertBeam ? '#ef4444' : 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(31, 0);
+    ctx.lineTo(31 + beamLen, -beamLen * 0.14);
+    ctx.lineTo(31 + beamLen,  beamLen * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Desenho do AGV 4WD Mecanum
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle + Math.PI / 2); // Y negativo = frente do carrinho
+
+    // Sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    ctx.roundRect(-27, -33, 58, 70, 9);
+    ctx.fill();
+
+    // 4 Rodas Mecanum com roletes em "X"
+    function drawMecanumWheel(wx, wy, val, phase, slope) {
+      const col = val > 0.05 ? '#22c55e' : (val < -0.05 ? '#f59e0b' : '#64748b');
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(wx - 7, wy - 13, 14, 26, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      const off = ((phase % 8) + 8) % 8 - 4;
+      for (let k = -1; k <= 1; k++) {
+        const yy = wy + k * 7 + off * 0.6;
+        if (yy > wy - 10 && yy < wy + 10) {
+          ctx.beginPath();
+          ctx.moveTo(wx - 5 * slope, yy - 3);
+          ctx.lineTo(wx + 5 * slope, yy + 3);
+          ctx.stroke();
+        }
+      }
+    }
+
+    drawMecanumWheel(-28, -18, sim.w.fl, car.phase.fl, +1);
+    drawMecanumWheel( 28, -18, sim.w.fr, car.phase.fr, -1);
+    drawMecanumWheel(-28,  18, sim.w.rl, car.phase.rl, -1);
+    drawMecanumWheel( 28,  18, sim.w.rr, car.phase.rr, +1);
+
+    // Chassi
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-22, -32, 44, 64, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // HC-SR04 na frente
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-12, -35, 8, 5);
+    ctx.fillRect(4, -35, 8, 5);
+
+    // Barra TCRT5000 com 5 LEDs acendendo sobre a linha!
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(-17, -29, 34, 6);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = sim.sensors[i] ? '#22c55e' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-14 + i * 7, -26, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Duas Pontes H no chassi (vermelha + roxa) e WeMos (azul)
+    ctx.fillStyle = '#b91c1c'; ctx.fillRect(-15, -18, 30, 12);
+    ctx.fillStyle = '#2563eb'; ctx.fillRect(-14, -4, 28, 14);
+    ctx.fillStyle = '#7e22ce'; ctx.fillRect(-15, 13, 30, 12);
+
+    // Seta frontal
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(-5, -8);
+    ctx.lineTo(5, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // ==================== LOOP PRINCIPAL (60 FPS) ====================
+  let lastNow = performance.now();
+
+  function tick(now) {
+    const rawDt = Math.min((now - lastNow) / 1000, 0.05);
+    lastNow = now;
+    const dt = rawDt * sim.speedScale;
+
+    if (canvas.width > 50 && !sim.paused) {
+      const m = getTrackMetrics(canvas.width, canvas.height);
+
+      if (sim.mode === 'auto') {
+        stepAutoFSM(dt, m);
+      } else {
+        sampleLineSensors(m);
+        sim.distCm = measureUltrasonicCm();
+      }
+
+      // Cinemática Mecanum (4 rodas independentes)
+      const maxLin = 135; // px/s
+      const maxRot = 2.6; // rad/s
+      const vFwd = ((sim.w.fl + sim.w.fr + sim.w.rl + sim.w.rr) / 4) * maxLin;
+      const vLat = ((sim.w.fl - sim.w.fr - sim.w.rl + sim.w.rr) / 4) * maxLin; // positivo = direita do robô
+      const omega = ((sim.w.fl - sim.w.fr + sim.w.rl - sim.w.rr) / 4) * maxRot;
+
+      car.angle += omega * dt;
+      const fx = Math.cos(car.angle), fy = Math.sin(car.angle);
+      const rx = -Math.sin(car.angle), ry = Math.cos(car.angle);
+
+      car.x += (fx * vFwd + rx * vLat) * dt;
+      car.y += (fy * vFwd + ry * vLat) * dt;
+
+      // Mantém o carrinho dentro da Arena
+      car.x = Math.max(36, Math.min(canvas.width - 36, car.x));
+      car.y = Math.max(36, Math.min(canvas.height - 36, car.y));
+
+      // Atualiza animação dos roletes das 4 rodas
+      car.phase.fl -= sim.w.fl * dt * 28;
+      car.phase.fr -= sim.w.fr * dt * 28;
+      car.phase.rl -= sim.w.rl * dt * 28;
+      car.phase.rr -= sim.w.rr * dt * 28;
+
+      // Rastro
+      if (Math.hypot(vFwd, vLat) > 4) {
+        const last = car.trail[car.trail.length - 1];
+        if (!last || Math.hypot(car.x - last.x, car.y - last.y) > 4) {
+          const isAvoiding = sim.mode === 'auto' && sim.fsmState !== 'SEGUINDO_LINHA';
+          car.trail.push({ x: car.x, y: car.y, avoiding: isAvoiding });
+          if (car.trail.length > 520) car.trail.shift();
+        }
+      }
+    }
+
+    updateUI();
+    if (sim.screen === 1) {
+      drawArena();
+      renderMecanumVectorSVG();
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Inicialização
+  renderMecanumTable();
+  resizeArena();
+  updateUI();
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

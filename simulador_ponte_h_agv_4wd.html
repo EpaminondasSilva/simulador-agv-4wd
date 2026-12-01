@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Ponte H Dual (L298N) — Modo Projetor 16:9 | SENAI</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-2: #162442;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --left-color: #22c55e;
+      --right-color: #f59e0b;
+      --danger: #ef4444;
+      --senai-red: #e30613;
+      --pwm: #c084fc;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* ==================== TOP BAR (PROJETOR 16:9) ==================== */
+    header {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #0c1426 0%, #172554 60%, #1e1b4b 100%);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .badge-senai {
+      background: var(--senai-red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 5px;
+      letter-spacing: 0.7px;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(7, 13, 26, 0.85);
+      border: 2px solid var(--border);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .screen-tab {
+      background: #13203b;
+      color: #cbd5e1;
+      border: 1.5px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .screen-tab:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .screen-tab.active {
+      background: var(--accent);
+      color: #061325;
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .fs-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1.5px solid #475569;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .fs-btn:hover { border-color: #fff; }
+
+    /* ==================== CONTEÚDO PRINCIPAL (TELAS) ==================== */
+    .screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 12px;
+      display: none;
+    }
+
+    .screen.active {
+      display: grid;
+    }
+
+    /* TELA 1: 3 COLUNAS OTIMIZADAS PARA 16:9 */
+    #screen1 {
+      grid-template-columns: 340px 1.15fr 1.05fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+
+    .card-header {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 7px;
+      margin-bottom: 10px;
+    }
+
+    /* ==================== COLUNA 1: CONTROLES ==================== */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .channel-box {
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .channel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+    }
+
+    .channel-name {
+      font-weight: 800;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot-left  { width: 11px; height: 11px; border-radius: 50%; background: var(--left-color); display: inline-block; }
+    .dot-right { width: 11px; height: 11px; border-radius: 50%; background: var(--right-color); display: inline-block; }
+
+    .motor-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #0b1222;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+
+    .pin-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+
+    .toggle-btn {
+      background: #0b1222;
+      border: 1.5px solid #3b4f75;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: inherit;
+      transition: all 0.12s;
+    }
+
+    .toggle-btn:hover { border-color: var(--accent); }
+
+    .toggle-btn.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.22);
+    }
+
+    .pin-label {
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .pin-sub {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .bit-pill {
+      font-family: Consolas, monospace;
+      font-size: 15px;
+      font-weight: 900;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+
+    .toggle-btn.active .bit-pill {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .pwm-wrap {
+      background: #0b1222;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 5px 9px;
+    }
+
+    .pwm-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .pwm-val {
+      font-family: Consolas, monospace;
+      color: var(--pwm);
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #a855f7;
+      cursor: pointer;
+      height: 16px;
+    }
+
+    .out-pol {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      font-weight: 700;
+    }
+
+    .pol-tag {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #0b1222;
+      border: 1px solid #334155;
+      color: var(--muted);
+    }
+
+    .pol-pos { color: #fca5a5; border-color: #991b1b; background: rgba(239,68,68,0.18); }
+    .pol-neg { color: #7dd3fc; border-color: #0369a1; background: rgba(56,189,248,0.16); }
+
+    /* Presets compactos mas grandes para projetor */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: var(--panel-2);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: all 0.12s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: #1f335c;
+    }
+
+    .preset-btn.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.24);
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .preset-btn.stop-btn {
+      border-color: #991b1b;
+      background: rgba(239, 68, 68, 0.16);
+    }
+
+    .preset-btn.stop-btn:hover {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    /* ==================== COLUNA 2: ARENA 2D MAXIMIZADA ==================== */
+    .arena-toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+    }
+
+    .mini-btn:hover { border-color: var(--accent); }
+    .mini-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; }
+
+    .arena-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #arenaCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .telemetry-bar {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tele-item {
+      background: #0b1222;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      text-align: center;
+    }
+
+    .tele-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .tele-val { font-size: 18px; font-weight: 900; font-family: Consolas, monospace; margin-top: 2px; }
+
+    /* ==================== COLUNA 3: DUAS PONTES H AMPLAS ==================== */
+    .hbridge-stack {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hb-panel {
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .hb-panel h4 {
+      margin: 0 0 4px 0;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+      color: #f1f5f9;
+      flex: 0 0 auto;
+    }
+
+    .hb-svg {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: block;
+    }
+
+    .explain-box {
+      flex: 0 0 auto;
+      margin-top: 10px;
+      background: rgba(56, 189, 248, 0.11);
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #f1f5f9;
+    }
+
+    /* ==================== TELA 2: TABELA VERDADE + CÓDIGO (PROJETOR) ==================== */
+    #screen2 {
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+
+    .table-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+    }
+
+    th, td {
+      border: 1.5px solid var(--border);
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    th {
+      background: #172554;
+      color: #fff;
+      font-size: 13px;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+    tbody tr:hover { background: #1a2d52; }
+
+    tbody tr.active-row {
+      background: rgba(56, 189, 248, 0.28);
+      outline: 2px solid var(--accent);
+    }
+
+    td.left-align { text-align: left; font-weight: 700; padding-left: 12px; }
+
+    .bit-1 { color: #4ade80; font-weight: 900; font-family: Consolas, monospace; font-size: 16px; }
+    .bit-0 { color: #94a3b8; font-family: Consolas, monospace; font-size: 16px; }
+
+    .code-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    pre.code-box {
+      flex: 1 1 auto;
+      margin: 0;
+      background: #050a14;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    .fn  { color: #38bdf8; font-weight: 700; }
+    .num { color: #fbbf24; font-weight: 700; }
+    .cm  { color: #64748b; }
+    .hi  { color: #4ade80; font-weight: 800; }
+    .lo  { color: #f87171; font-weight: 800; }
+
+    .screen2-tip {
+      flex: 0 0 auto;
+      background: rgba(34, 197, 94, 0.12);
+      border-left: 4px solid #22c55e;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .kbd-mini {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    /* Fluxo de corrente animado */
+    @keyframes dashMove {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-active {
+      stroke-dasharray: 7 5;
+      animation: dashMove 0.55s linear infinite;
+    }
+
+    /* Responsivo apenas para telas muito estreitas (notebook pequeno/tablet) */
+    @media (max-width: 1080px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      #screen1, #screen2 { grid-template-columns: 1fr; }
+      .arena-stage { height: 380px; }
+      .hb-svg { height: 280px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ==================== BARRA SUPERIOR ==================== -->
+  <header>
+    <div class="brand-group">
+      <span class="badge-senai">SENAI • CAI</span>
+      <span class="brand-title">Ponte H Dual (L298N) — AGV 4WD</span>
+    </div>
+
+    <div class="header-center">
+      <span class="status-dot" id="globalDot"></span>
+      <span id="trajectoryLabel">DESLOCAMENTO EM LINHA RETA (FRENTE)</span>
+    </div>
+
+    <div class="nav-actions">
+      <button class="screen-tab active" id="tabScreen1" onclick="switchScreen(1)">
+        🖥️ Tela 1: Simulador (16:9)
+      </button>
+      <button class="screen-tab" id="tabScreen2" onclick="switchScreen(2)">
+        📋 Tela 2: Tabela &amp; Código
+      </button>
+      <button class="fs-btn" id="btnFs" onclick="toggleFullscreen()" title="Modo Projetor Tela Cheia">
+        ⛶ Tela Cheia
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== TELA 1: SIMULADOR 16:9 (PROJETOR) ==================== -->
+  <main id="screen1" class="screen active">
+    <!-- COLUNA 1: CONTROLES LÓGICOS, PWM E MANOBRAS -->
+    <div class="controls-col">
+      <!-- CANAL A: ESQUERDA -->
+      <div class="channel-box">
+        <div class="channel-top">
+          <div class="channel-name"><span class="dot-left"></span> Canal A — Esquerda</div>
+          <span class="motor-badge" id="leftStateBadge">FRENTE</span>
+        </div>
+        <div class="pin-row">
+          <button class="toggle-btn" id="btnN1" onclick="togglePin('n1')">
+            <span class="pin-label">N1 (IN1)<span class="pin-sub">GPIO 25</span></span>
+            <span class="bit-pill" id="valN1">0</span>
+          </button>
+          <button class="toggle-btn" id="btnN2" onclick="togglePin('n2')">
+            <span class="pin-label">N2 (IN2)<span class="pin-sub">GPIO 27</span></span>
+            <span class="bit-pill" id="valN2">0</span>
+          </button>
+        </div>
+        <div class="pwm-wrap">
+          <div class="pwm-top">
+            <span>NA (ENA • GPIO 26)</span>
+            <span class="pwm-val" id="pwmLeftText">220 (86%)</span>
+          </div>
+          <input type="range" id="pwmLeft" min="0" max="255" value="220" oninput="setPwm('left', this.value)">
+        </div>
+        <div class="out-pol">
+          <span class="pol-tag" id="out1Tag">OUT_1: +12V</span>
+          <span class="pol-tag" id="out2Tag">OUT_2: GND</span>
+        </div>
+      </div>
+
+      <!-- CANAL B: DIREITA -->
+      <div class="channel-box">
+        <div class="channel-top">
+          <div class="channel-name"><span class="dot-right"></span> Canal B — Direita</div>
+          <span class="motor-badge" id="rightStateBadge">FRENTE</span>
+        </div>
+        <div class="pin-row">
+          <button class="toggle-btn" id="btnN3" onclick="togglePin('n3')">
+            <span class="pin-label">N3 (IN3)<span class="pin-sub">GPIO 14</span></span>
+            <span class="bit-pill" id="valN3">0</span>
+          </button>
+          <button class="toggle-btn" id="btnN4" onclick="togglePin('n4')">
+            <span class="pin-label">N4 (IN4)<span class="pin-sub">GPIO 12</span></span>
+            <span class="bit-pill" id="valN4">0</span>
+          </button>
+        </div>
+        <div class="pwm-wrap">
+          <div class="pwm-top">
+            <span>NB (ENB • GPIO 13)</span>
+            <span class="pwm-val" id="pwmRightText">220 (86%)</span>
+          </div>
+          <input type="range" id="pwmRight" min="0" max="255" value="220" oninput="setPwm('right', this.value)">
+        </div>
+        <div class="out-pol">
+          <span class="pol-tag" id="out3Tag">OUT_3: +12V</span>
+          <span class="pol-tag" id="out4Tag">OUT_4: GND</span>
+        </div>
+      </div>
+
+      <!-- COMBINAÇÕES DE TRAJETÓRIA -->
+      <div class="card" style="padding: 10px; flex: 1 1 auto;">
+        <div class="card-header" style="margin-bottom: 8px; font-size: 12px;">
+          <span>Trajetórias Rápidas</span>
+          <span style="color: var(--muted); font-size: 10.5px;">W/A/S/D • Espaço</span>
+        </div>
+        <div class="presets-grid">
+          <button class="preset-btn" data-preset="frente" onclick="applyPreset('frente')">⬆️ Frente</button>
+          <button class="preset-btn" data-preset="re" onclick="applyPreset('re')">⬇️ Ré</button>
+          <button class="preset-btn" data-preset="curva_dir_suave" onclick="applyPreset('curva_dir_suave')">↪️ Curva Dir.</button>
+          <button class="preset-btn" data-preset="curva_esq_suave" onclick="applyPreset('curva_esq_suave')">↩️ Curva Esq.</button>
+          <button class="preset-btn" data-preset="pivo_dir" onclick="applyPreset('pivo_dir')">⤴️ Pivô Dir.</button>
+          <button class="preset-btn" data-preset="pivo_esq" onclick="applyPreset('pivo_esq')">⤵️ Pivô Esq.</button>
+          <button class="preset-btn" data-preset="giro_dir" onclick="applyPreset('giro_dir')">🔁 Eixo Dir.</button>
+          <button class="preset-btn" data-preset="giro_esq" onclick="applyPreset('giro_esq')">🔄 Eixo Esq.</button>
+          <button class="preset-btn stop-btn" data-preset="freio" onclick="applyPreset('freio')">🛑 Freio (1,1)</button>
+          <button class="preset-btn stop-btn" data-preset="livre" onclick="applyPreset('livre')">⏹️ Livre (0,0)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA 2: ARENA 2D AMPLIADA PARA PROJETOR -->
+    <div class="card">
+      <div class="card-header">
+        <span>Trajetória do AGV 4WD (Vista Superior)</span>
+        <div class="arena-toolbar">
+          <button class="mini-btn active" id="btnTrack" onclick="toggleTrack()">Pista</button>
+          <button class="mini-btn" onclick="clearTrail()">Limpar</button>
+          <button class="mini-btn" onclick="resetCar()">Centro</button>
+          <button class="mini-btn" id="btnPause" onclick="togglePause()">Pausar</button>
+        </div>
+      </div>
+
+      <div class="arena-stage" id="arenaStage">
+        <canvas id="arenaCanvas"></canvas>
+      </div>
+
+      <div class="telemetry-bar">
+        <div class="tele-item">
+          <div class="tele-label">Motores Esquerda</div>
+          <div class="tele-val" id="teleLeft" style="color: var(--left-color);">+86%</div>
+        </div>
+        <div class="tele-item">
+          <div class="tele-label">Motores Direita</div>
+          <div class="tele-val" id="teleRight" style="color: var(--right-color);">+86%</div>
+        </div>
+        <div class="tele-item">
+          <div class="tele-label">Direção / Ângulo</div>
+          <div class="tele-val" id="teleHeading" style="color: var(--accent);">0°</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA 3: ESQUEMÁTICO ANIMADO DAS DUAS PONTES H -->
+    <div class="card">
+      <div class="card-header">
+        <span>Ponte H Dual (L298N) — Fluxo de Corrente</span>
+        <span style="color: #f87171; font-size: 12px;">+12V Bateria</span>
+      </div>
+
+      <div class="hbridge-stack">
+        <div class="hb-panel">
+          <h4><span class="dot-left"></span> Canal A — Esquerda</h4>
+          <svg class="hb-svg" id="svgLeft" viewBox="0 0 240 265" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="hb-panel">
+          <h4><span class="dot-right"></span> Canal B — Direita</h4>
+          <svg class="hb-svg" id="svgRight" viewBox="0 0 240 265" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <div class="explain-box" id="explainBox">
+        Selecione uma combinação ou alterne os pinos <strong>N1, N2, N3 e N4</strong> para observar a inversão da corrente e a trajetória resultante.
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TELA 2: TABELA VERDADE & CÓDIGO ESP32 ==================== -->
+  <section id="screen2" class="screen">
+    <!-- TABELA VERDADE AMPLIADA -->
+    <div class="card">
+      <div class="card-header">
+        <span>Tabela Verdade — Combinações de Trajetória (Ponte H L298N)</span>
+        <span style="color: var(--muted); font-size: 12px;">Clique em qualquer linha para aplicar e atualizar o código</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Manobra / Trajetória</th>
+              <th>N1</th>
+              <th>N2</th>
+              <th>NA (PWM)</th>
+              <th>N3</th>
+              <th>N4</th>
+              <th>NB (PWM)</th>
+              <th>Esq. / Dir.</th>
+            </tr>
+          </thead>
+          <tbody id="truthBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CÓDIGO ESP32 AMPLIADO -->
+    <div class="card">
+      <div class="card-header">
+        <span>Código ESP32 — WeMos D1 R32 (Esquemático Rev. 1.0)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="copyCode(this)">Copiar Código</button>
+          <button class="mini-btn active" onclick="switchScreen(1)">Voltar ao Simulador</button>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <pre class="code-box" id="liveCode"></pre>
+        <div class="screen2-tip" id="screen2Explain">
+          <strong>Dica de Aula:</strong> Clique em uma manobra na Tabela Verdade ao lado para ver imediatamente quais pinos do <strong>WeMos D1 R32</strong> vão para <strong>HIGH/LOW</strong> e pressione <span class="kbd-mini">Tab</span> para voltar à <strong>Tela 1</strong> e observar o carrinho executando a manobra no projetor.
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // ==================== ESTADO GLOBAL ====================
+  const state = {
+    n1: 0, n2: 0, pwmL: 255,
+    n3: 0, n4: 0, pwmR: 255,
+    paused: false,
+    showTrack: true,
+    activePreset: 'frente',
+    currentScreen: 1
+  };
+
+  const car = {
+    x: 280,
+    y: 220,
+    angle: -Math.PI / 2,
+    wheelPhaseL: 0,
+    wheelPhaseR: 0,
+    rotorAngleL: 0,
+    rotorAngleR: 0,
+    trail: []
+  };
+
+  const PRESETS = [
+    { id: 'frente',          name: 'Frente (Reto)',              n1: 1, n2: 0, pwmL: 220, n3: 1, n4: 0, pwmR: 220 },
+    { id: 're',              name: 'Marcha Ré',                  n1: 0, n2: 1, pwmL: 200, n3: 0, n4: 1, pwmR: 200 },
+    { id: 'curva_dir_suave', name: 'Curva Suave Dir. (PWM)',     n1: 1, n2: 0, pwmL: 245, n3: 1, n4: 0, pwmR: 95  },
+    { id: 'curva_esq_suave', name: 'Curva Suave Esq. (PWM)',     n1: 1, n2: 0, pwmL: 95,  n3: 1, n4: 0, pwmR: 245 },
+    { id: 'pivo_dir',        name: 'Curva Pivô à Direita',       n1: 1, n2: 0, pwmL: 220, n3: 0, n4: 0, pwmR: 0   },
+    { id: 'pivo_esq',        name: 'Curva Pivô à Esquerda',      n1: 0, n2: 0, pwmL: 0,   n3: 1, n4: 0, pwmR: 220 },
+    { id: 'giro_dir',        name: 'Giro no Eixo (Direita)',     n1: 1, n2: 0, pwmL: 210, n3: 0, n4: 1, pwmR: 210 },
+    { id: 'giro_esq',        name: 'Giro no Eixo (Esquerda)',    n1: 0, n2: 1, pwmL: 210, n3: 1, n4: 0, pwmR: 210 },
+    { id: 'freio',           name: 'Freio Elétrico (1,1)',       n1: 1, n2: 1, pwmL: 255, n3: 1, n4: 1, pwmR: 255 },
+    { id: 'livre',           name: 'Parado / Roda Livre (0,0)',  n1: 0, n2: 0, pwmL: 255, n3: 0, n4: 0, pwmR: 255 }
+  ];
+
+  // ==================== TROCA DE TELAS & TELA CHEIA ====================
+  function switchScreen(num) {
+    state.currentScreen = num;
+    document.getElementById('screen1').classList.toggle('active', num === 1);
+    document.getElementById('screen2').classList.toggle('active', num === 2);
+    document.getElementById('tabScreen1').classList.toggle('active', num === 1);
+    document.getElementById('tabScreen2').classList.toggle('active', num === 2);
+    if (num === 1) {
+      requestAnimationFrame(resizeArena);
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    const btn = document.getElementById('btnFs');
+    btn.textContent = document.fullscreenElement ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+    setTimeout(resizeArena, 120);
+  });
+
+  // ==================== LÓGICA DA PONTE H ====================
+  function getChannelStatus(inA, inB, pwm) {
+    if (pwm === 0) {
+      return { mode: 'DISABLED', dir: 0, speed: 0, label: 'OFF (PWM=0)', outA: 'Aberto', outB: 'Aberto', clsA: '', clsB: '' };
+    }
+    if (inA === 1 && inB === 0) {
+      return { mode: 'FWD', dir: 1, speed: pwm / 255, label: `FRENTE ${Math.round(pwm/255*100)}%`, outA: '+12V (PWM)', outB: 'GND (0V)', clsA: 'pol-pos', clsB: 'pol-neg' };
+    }
+    if (inA === 0 && inB === 1) {
+      return { mode: 'REV', dir: -1, speed: pwm / 255, label: `RÉ ${Math.round(pwm/255*100)}%`, outA: 'GND (0V)', outB: '+12V (PWM)', clsA: 'pol-neg', clsB: 'pol-pos' };
+    }
+    if (inA === 1 && inB === 1) {
+      return { mode: 'BRAKE', dir: 0, speed: 0, label: 'FREIO (1,1)', outA: 'GND / Curto', outB: 'GND / Curto', clsA: 'pol-neg', clsB: 'pol-neg' };
+    }
+    return { mode: 'COAST', dir: 0, speed: 0, label: 'LIVRE (0,0)', outA: 'Aberto', outB: 'Aberto', clsA: '', clsB: '' };
+  }
+
+  function classifyTrajectory(stL, stR) {
+    const vL = stL.dir * stL.speed;
+    const vR = stR.dir * stR.speed;
+
+    if (stL.mode === 'BRAKE' && stR.mode === 'BRAKE') {
+      return { title: 'FREIO ELÉTRICO ATIVO (PARADA RÁPIDA)', color: '#ef4444', explain: 'Entradas em (1,1) com Enable ativo: os dois terminais de cada motor ficam no mesmo potencial, gerando frenagem eletromagnética.' };
+    }
+    if (Math.abs(vL) < 0.01 && Math.abs(vR) < 0.01) {
+      return { title: 'PARADO (RODA LIVRE / DESABILITADO)', color: '#94a3b8', explain: 'Sem tensão aplicada aos motores. As chaves internas permanecem abertas (ou PWM = 0) e o AGV fica parado.' };
+    }
+    if (vL > 0 && vR > 0) {
+      if (Math.abs(vL - vR) < 0.06) {
+        return { title: 'FRENTE EM LINHA RETA', color: '#22c55e', explain: 'Canal A (esquerda) e Canal B (direita) em (1,0) com mesmo PWM: as forças se equilibram e o AGV segue reto.' };
+      }
+      if (vL > vR) {
+        return { title: 'CURVA SUAVE À DIREITA (PWM DIFERENCIAL)', color: '#38bdf8', explain: 'Ambos avançam, mas o lado esquerdo gira mais rápido (maior PWM em NA) que o direito, curvando suavemente à direita.' };
+      }
+      return { title: 'CURVA SUAVE À ESQUERDA (PWM DIFERENCIAL)', color: '#38bdf8', explain: 'Ambos avançam, mas o lado direito gira mais rápido (maior PWM em NB) que o esquerdo, curvando suavemente à esquerda.' };
+    }
+    if (vL < 0 && vR < 0) {
+      if (Math.abs(vL - vR) < 0.06) {
+        return { title: 'MARCHA RÉ EM LINHA RETA', color: '#f59e0b', explain: 'Polaridade invertida nos dois canais (0,1): a corrente inverte nos 4 motores CC e o AGV desloca-se para trás.' };
+      }
+      return { title: vL < vR ? 'MARCHA RÉ CURVANDO À ESQUERDA' : 'MARCHA RÉ CURVANDO À DIREITA', color: '#f59e0b', explain: 'Ambos os lados em marcha ré (0,1) com PWM diferentes entre esquerda e direita.' };
+    }
+    if (vL > 0 && vR < 0) {
+      return { title: 'GIRO NO PRÓPRIO EIXO — DIREITA (HORÁRIO)', color: '#c084fc', explain: 'Contra-rotação! Esquerda avança (1,0) e direita recua (0,1). O AGV gira no próprio centro no sentido horário.' };
+    }
+    if (vL < 0 && vR > 0) {
+      return { title: 'GIRO NO PRÓPRIO EIXO — ESQUERDA (ANTI-HORÁRIO)', color: '#c084fc', explain: 'Contra-rotação! Esquerda recua (0,1) e direita avança (1,0). O AGV gira no próprio centro no sentido anti-horário.' };
+    }
+    if (vL > 0 && vR === 0) {
+      return { title: 'CURVA PIVÔ À DIREITA (DIREITA PARADA)', color: '#38bdf8', explain: 'Apenas o Canal A (esquerda) traciona para frente; as rodas direitas servem de eixo pivô.' };
+    }
+    if (vL === 0 && vR > 0) {
+      return { title: 'CURVA PIVÔ À ESQUERDA (ESQUERDA PARADA)', color: '#38bdf8', explain: 'Apenas o Canal B (direita) traciona para frente; as rodas esquerdas servem de eixo pivô.' };
+    }
+    return { title: vL < 0 ? 'CURVA PIVÔ EM RÉ (ESQUERDA)' : 'CURVA PIVÔ EM RÉ (DIREITA)', color: '#f59e0b', explain: 'Apenas um canal traciona em ré enquanto o outro permanece parado.' };
+  }
+
+  // ==================== SVG DAS PONTES H (ALTO CONTRASTE PROJETOR) ====================
+  const lastSvgMode = { svgLeft: null, svgRight: null };
+
+  function renderHBridgeSVG(svgId, st, labels, rotorDeg, accentColor) {
+    const svg = document.getElementById(svgId);
+    const modeKey = `${st.mode}_${st.dir}`;
+    if (lastSvgMode[svgId] === modeKey) {
+      const rotor = svg.querySelector('.hb-rotor');
+      if (rotor) rotor.setAttribute('transform', `translate(120,132) rotate(${rotorDeg})`);
+      return;
+    }
+    lastSvgMode[svgId] = modeKey;
+
+    const q1 = st.mode === 'FWD';
+    const q4 = st.mode === 'FWD' || st.mode === 'BRAKE';
+    const q2 = st.mode === 'REV';
+    const q3 = st.mode === 'REV' || st.mode === 'BRAKE';
+
+    const colOn = '#22c55e';
+    const colOff = '#334155';
+    const colPos = '#ef4444';
+    const colGnd = '#38bdf8';
+
+    let flowPath = '';
+    if (st.mode === 'FWD') {
+      flowPath = `<path d="M 120 26 L 54 26 L 54 132 L 186 132 L 186 238 L 120 238" fill="none" stroke="#facc15" stroke-width="4.5" class="flow-active" opacity="0.95"/>`;
+    } else if (st.mode === 'REV') {
+      flowPath = `<path d="M 120 26 L 186 26 L 186 132 L 54 132 L 54 238 L 120 238" fill="none" stroke="#facc15" stroke-width="4.5" class="flow-active" opacity="0.95"/>`;
+    } else if (st.mode === 'BRAKE') {
+      flowPath = `<path d="M 54 132 L 54 238 L 186 238 L 186 132 Z" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-dasharray="6 4" opacity="0.9"/>`;
+    }
+
+    function sw(x, y, on, name) {
+      const c = on ? colOn : '#64748b';
+      const blade = on
+        ? `<line x1="${x}" y1="${y-16}" x2="${x}" y2="${y+16}" stroke="${c}" stroke-width="4"/>`
+        : `<line x1="${x}" y1="${y-16}" x2="${x+15}" y2="${y+12}" stroke="${c}" stroke-width="3.5"/>`;
+      return `
+        <rect x="${x-20}" y="${y-22}" width="40" height="44" rx="7" fill="${on ? 'rgba(34,197,94,0.2)' : '#0f172a'}" stroke="${c}" stroke-width="2"/>
+        <circle cx="${x}" cy="${y-16}" r="3.5" fill="${c}"/>
+        <circle cx="${x}" cy="${y+16}" r="3.5" fill="${c}"/>
+        ${blade}
+        <text x="${x < 120 ? x-25 : x+25}" y="${y+5}" text-anchor="${x < 120 ? 'end' : 'start'}" fill="${on ? '#86efac' : '#cbd5e1'}" font-size="13" font-weight="800" font-family="Consolas">${name}</text>
+      `;
+    }
+
+    const dirArrow = st.mode === 'FWD'
+      ? `<text x="120" y="95" text-anchor="middle" fill="#facc15" font-size="14" font-weight="900">I ━━▶</text>`
+      : st.mode === 'REV'
+        ? `<text x="120" y="95" text-anchor="middle" fill="#facc15" font-size="14" font-weight="900">◀━━ I</text>`
+        : st.mode === 'BRAKE'
+          ? `<text x="120" y="95" text-anchor="middle" fill="#f87171" font-size="12.5" font-weight="900">FREIO (0V=0V)</text>`
+          : `<text x="120" y="95" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700">Sem Corrente</text>`;
+
+    svg.innerHTML = `
+      <line x1="54" y1="26" x2="186" y2="26" stroke="${colPos}" stroke-width="3.5"/>
+      <text x="120" y="16" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="900">+12V (BATERIA)</text>
+
+      <line x1="54" y1="238" x2="186" y2="238" stroke="${colGnd}" stroke-width="3.5"/>
+      <text x="120" y="257" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="900">GND (0V)</text>
+
+      <line x1="54" y1="26" x2="54" y2="238" stroke="${colOff}" stroke-width="3"/>
+      <line x1="186" y1="26" x2="186" y2="238" stroke="${colOff}" stroke-width="3"/>
+
+      <line x1="54" y1="132" x2="92" y2="132" stroke="${st.mode==='FWD'?colPos:st.mode==='REV'?colGnd:colOff}" stroke-width="3.5"/>
+      <line x1="148" y1="132" x2="186" y2="132" stroke="${st.mode==='FWD'?colGnd:st.mode==='REV'?colPos:colOff}" stroke-width="3.5"/>
+
+      ${flowPath}
+
+      ${sw(54, 74, q1, labels.q1)}
+      ${sw(186, 74, q2, labels.q2)}
+      ${sw(54, 190, q3, labels.q3)}
+      ${sw(186, 190, q4, labels.q4)}
+
+      <circle cx="54" cy="132" r="4.5" fill="#fff"/>
+      <text x="46" y="136" text-anchor="end" fill="#f1f5f9" font-size="11.5" font-weight="800" font-family="Consolas">${labels.outA}</text>
+      <circle cx="186" cy="132" r="4.5" fill="#fff"/>
+      <text x="194" y="136" text-anchor="start" fill="#f1f5f9" font-size="11.5" font-weight="800" font-family="Consolas">${labels.outB}</text>
+
+      ${dirArrow}
+      <circle cx="120" cy="132" r="28" fill="#0f172a" stroke="${st.dir !== 0 ? accentColor : '#475569'}" stroke-width="3.5"/>
+      <g class="hb-rotor" transform="translate(120,132) rotate(${rotorDeg})">
+        <line x1="-18" y1="0" x2="18" y2="0" stroke="${st.dir !== 0 ? accentColor : '#64748b'}" stroke-width="3"/>
+        <line x1="0" y1="-18" x2="0" y2="18" stroke="${st.dir !== 0 ? accentColor : '#64748b'}" stroke-width="3"/>
+        <circle cx="0" cy="-14" r="3.5" fill="${st.dir !== 0 ? '#facc15' : '#64748b'}"/>
+      </g>
+      <circle cx="120" cy="132" r="9" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="120" y="136" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">M</text>
+      <text x="120" y="176" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">2x Motores CC</text>
+    `;
+  }
+
+  // ==================== TABELA VERDADE & CÓDIGO ====================
+  function shortState(a, b, pwm) {
+    if (pwm === 0) return 'OFF';
+    if (a && !b) return '▲ Frente';
+    if (!a && b) return '▼ Ré';
+    if (a && b) return '■ Freio';
+    return '○ Livre';
+  }
+
+  function renderTruthTable() {
+    document.getElementById('truthBody').innerHTML = PRESETS.map(p => `
+      <tr data-row="${p.id}" onclick="applyPreset('${p.id}')">
+        <td class="left-align">${p.name}</td>
+        <td class="${p.n1 ? 'bit-1' : 'bit-0'}">${p.n1}</td>
+        <td class="${p.n2 ? 'bit-1' : 'bit-0'}">${p.n2}</td>
+        <td style="font-family:Consolas;color:#c084fc;font-weight:800;">${Math.round(p.pwmL/255*100)}%</td>
+        <td class="${p.n3 ? 'bit-1' : 'bit-0'}">${p.n3}</td>
+        <td class="${p.n4 ? 'bit-1' : 'bit-0'}">${p.n4}</td>
+        <td style="font-family:Consolas;color:#c084fc;font-weight:800;">${Math.round(p.pwmR/255*100)}%</td>
+        <td style="font-size:13px;font-weight:700;color:#e2e8f0;">${shortState(p.n1,p.n2,p.pwmL)}  |  ${shortState(p.n3,p.n4,p.pwmR)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function updateLiveCode(traj) {
+    const hl = v => v ? '<span class="hi">HIGH</span>' : '<span class="lo">LOW</span>';
+    document.getElementById('liveCode').innerHTML =
+`<span class="cm">// Esquemático AGV 4WD - Chassi (Rev. 1.0)</span>
+<span class="cm">// Trajetória ativa: ${traj.title}</span>
+
+<span class="cm">// Canal A — MOTORES_ESQ (OUT_1 / OUT_2)</span>
+<span class="fn">digitalWrite</span>(<span class="num">25</span>, ${hl(state.n1)});  <span class="cm">// N1 (IN1 / ARD_3)</span>
+<span class="fn">digitalWrite</span>(<span class="num">27</span>, ${hl(state.n2)});  <span class="cm">// N2 (IN2 / ARD_6)</span>
+<span class="fn">analogWrite</span>(<span class="num">26</span>, <span class="num">${state.pwmL}</span>);   <span class="cm">// NA (ENA / ARD_2) = ${Math.round(state.pwmL/255*100)}%</span>
+
+<span class="cm">// Canal B — MOTORES_DIR (OUT_3 / OUT_4)</span>
+<span class="fn">digitalWrite</span>(<span class="num">14</span>, ${hl(state.n3)});  <span class="cm">// N3 (IN3 / ARD_7)</span>
+<span class="fn">digitalWrite</span>(<span class="num">12</span>, ${hl(state.n4)});  <span class="cm">// N4 (IN4 / ARD_8)</span>
+<span class="fn">analogWrite</span>(<span class="num">13</span>, <span class="num">${state.pwmR}</span>);   <span class="cm">// NB (ENB / ARD_9) = ${Math.round(state.pwmR/255*100)}%</span>`;
+  }
+
+  function copyCode(btn) {
+    navigator.clipboard.writeText(document.getElementById('liveCode').innerText).then(() => {
+      if (!btn) return;
+      const old = btn.innerText;
+      btn.innerText = 'Copiado!';
+      setTimeout(() => btn.innerText = old, 1400);
+    });
+  }
+
+  function syncUI() {
+    const stL = getChannelStatus(state.n1, state.n2, state.pwmL);
+    const stR = getChannelStatus(state.n3, state.n4, state.pwmR);
+    const traj = classifyTrajectory(stL, stR);
+
+    [['n1','btnN1','valN1'], ['n2','btnN2','valN2'], ['n3','btnN3','valN3'], ['n4','btnN4','valN4']].forEach(([k, bId, vId]) => {
+      document.getElementById(bId).classList.toggle('active', state[k] === 1);
+      document.getElementById(vId).textContent = state[k];
+    });
+
+    document.getElementById('pwmLeft').value = state.pwmL;
+    document.getElementById('pwmRight').value = state.pwmR;
+    document.getElementById('pwmLeftText').textContent = `${state.pwmL} (${Math.round(state.pwmL/255*100)}%)`;
+    document.getElementById('pwmRightText').textContent = `${state.pwmR} (${Math.round(state.pwmR/255*100)}%)`;
+
+    document.getElementById('leftStateBadge').textContent = stL.label;
+    document.getElementById('rightStateBadge').textContent = stR.label;
+
+    const out1 = document.getElementById('out1Tag');
+    const out2 = document.getElementById('out2Tag');
+    const out3 = document.getElementById('out3Tag');
+    const out4 = document.getElementById('out4Tag');
+    out1.textContent = `OUT_1: ${stL.outA}`; out1.className = `pol-tag ${stL.clsA}`;
+    out2.textContent = `OUT_2: ${stL.outB}`; out2.className = `pol-tag ${stL.clsB}`;
+    out3.textContent = `OUT_3: ${stR.outA}`; out3.className = `pol-tag ${stR.clsA}`;
+    out4.textContent = `OUT_4: ${stR.outB}`; out4.className = `pol-tag ${stR.clsB}`;
+
+    document.getElementById('trajectoryLabel').textContent = traj.title;
+    const gDot = document.getElementById('globalDot');
+    gDot.style.background = traj.color;
+    gDot.style.boxShadow = `0 0 12px ${traj.color}`;
+    document.getElementById('explainBox').innerHTML = `<strong>Análise:</strong> ${traj.explain}`;
+    document.getElementById('screen2Explain').innerHTML = `<strong>Trajetória Selecionada (${traj.title}):</strong> ${traj.explain} Pressione <span class="kbd-mini">Tab</span> para alternar rapidamente para o simulador no projetor.`;
+
+    const vLpct = Math.round(stL.dir * stL.speed * 100);
+    const vRpct = Math.round(stR.dir * stR.speed * 100);
+    document.getElementById('teleLeft').textContent = `${vLpct > 0 ? '+' : ''}${vLpct}%`;
+    document.getElementById('teleRight').textContent = `${vRpct > 0 ? '+' : ''}${vRpct}%`;
+
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('selected', b.dataset.preset === state.activePreset));
+    document.querySelectorAll('#truthBody tr').forEach(r => r.classList.toggle('active-row', r.dataset.row === state.activePreset));
+
+    updateLiveCode(traj);
+  }
+
+  function togglePin(pin) {
+    state[pin] = state[pin] ? 0 : 1;
+    state.activePreset = null;
+    syncUI();
+  }
+
+  function setPwm(side, val) {
+    if (side === 'left') state.pwmL = Number(val);
+    else state.pwmR = Number(val);
+    state.activePreset = null;
+    syncUI();
+  }
+
+  function applyPreset(id) {
+    const p = PRESETS.find(x => x.id === id);
+    if (!p) return;
+    state.n1 = p.n1; state.n2 = p.n2; state.pwmL = p.pwmL;
+    state.n3 = p.n3; state.n4 = p.n4; state.pwmR = p.pwmR;
+    state.activePreset = id;
+    syncUI();
+  }
+
+  function toggleTrack() {
+    state.showTrack = !state.showTrack;
+    document.getElementById('btnTrack').classList.toggle('active', state.showTrack);
+  }
+
+  function clearTrail() { car.trail = []; }
+
+  function resetCar() {
+    car.x = canvas.width / 2;
+    car.y = canvas.height / 2;
+    car.angle = -Math.PI / 2;
+    car.trail = [];
+  }
+
+  function togglePause() {
+    state.paused = !state.paused;
+    document.getElementById('btnPause').textContent = state.paused ? 'Continuar' : 'Pausar';
+    document.getElementById('btnPause').classList.toggle('active', state.paused);
+  }
+
+  // Atalhos de teclado (incluindo Tab para alternar Tela 1 <-> Tela 2)
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      switchScreen(state.currentScreen === 1 ? 2 : 1);
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') { e.preventDefault(); applyPreset('frente'); }
+    else if (k === 's' || e.key === 'ArrowDown') { e.preventDefault(); applyPreset('re'); }
+    else if (k === 'a' || e.key === 'ArrowLeft') { e.preventDefault(); applyPreset('giro_esq'); }
+    else if (k === 'd' || e.key === 'ArrowRight') { e.preventDefault(); applyPreset('giro_dir'); }
+    else if (e.code === 'Space') { e.preventDefault(); applyPreset('freio'); }
+  });
+
+  // ==================== ARENA 2D RESPONSIVA PARA 16:9 ====================
+  const canvas = document.getElementById('arenaCanvas');
+  const stage = document.getElementById('arenaStage');
+  const ctx = canvas.getContext('2d');
+  let lastTime = performance.now();
+  let arenaInitialized = false;
+
+  function resizeArena() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width < 50 || rect.height < 50) return;
+    const oldW = canvas.width || rect.width;
+    const oldH = canvas.height || rect.height;
+    canvas.width = Math.round(rect.width);
+    canvas.height = Math.round(rect.height);
+    if (!arenaInitialized) {
+      car.x = canvas.width / 2;
+      car.y = canvas.height / 2;
+      arenaInitialized = true;
+    } else {
+      car.x = Math.min(Math.max(car.x * (canvas.width / oldW), 40), canvas.width - 40);
+      car.y = Math.min(Math.max(car.y * (canvas.height / oldH), 40), canvas.height - 40);
+      car.trail = [];
+    }
+  }
+
+  window.addEventListener('resize', resizeArena);
+
+  function drawArena(stL, stR) {
+    const W = canvas.width, H = canvas.height;
+    if (W < 10 || H < 10) return;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grade industrial nítida para projetor
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+    ctx.lineWidth = 1;
+    const step = 36;
+    for (let x = 0; x < W; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Pista Guia SELDI-2
+    if (state.showTrack) {
+      const padX = Math.max(54, W * 0.13);
+      const padY = Math.max(54, H * 0.14);
+      const rad = Math.min(72, Math.min(W, H) * 0.16);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+      ctx.lineWidth = 26;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.roundRect(padX, padY, W - padX * 2, H - padY * 2, rad);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.roundRect(padX, padY, W - padX * 2, H - padY * 2, rad);
+      ctx.stroke();
+
+      const tags = [
+        { x: W / 2, y: padY, label: 'RFID #1 (CARGA)' },
+        { x: W / 2, y: H - padY, label: 'RFID #2 (MONTAGEM)' }
+      ];
+      tags.forEach(t => {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.3)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.fillRect(t.x - 18, t.y - 11, 36, 22);
+        ctx.strokeRect(t.x - 18, t.y - 11, 36, 22);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 12px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.label, t.x, t.y - 18);
+      });
+      ctx.restore();
+    }
+
+    // Rastro forte para projetor
+    if (car.trail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(car.trail[0].x, car.trail[0].y);
+      for (let i = 1; i < car.trail.length; i++) {
+        ctx.lineTo(car.trail[i].x, car.trail[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Chassi AGV 4WD ampliado (escala 1.25x para ótima leitura no projetor)
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle + Math.PI / 2);
+    ctx.scale(1.22, 1.22);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.roundRect(-29, -37, 62, 78, 10);
+    ctx.fill();
+
+    function drawWheel(wx, wy, phase, color, st) {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = st.dir !== 0 ? color : '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(wx - 7.5, wy - 14.5, 15, 29, 3.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = st.dir !== 0 ? color : '#334155';
+      ctx.lineWidth = 2;
+      for (let k = -1; k <= 1; k++) {
+        const offset = ((phase % 9) + 9) % 9 - 4.5;
+        const ty = wy + k * 8 + offset * 0.7;
+        if (ty > wy - 12 && ty < wy + 12) {
+          ctx.beginPath();
+          ctx.moveTo(wx - 5.5, ty);
+          ctx.lineTo(wx + 5.5, ty);
+          ctx.stroke();
+        }
+      }
+    }
+
+    drawWheel(-31, -20, car.wheelPhaseL, '#22c55e', stL);
+    drawWheel(-31,  20, car.wheelPhaseL, '#22c55e', stL);
+    drawWheel( 31, -20, car.wheelPhaseR, '#f59e0b', stR);
+    drawWheel( 31,  20, car.wheelPhaseR, '#f59e0b', stR);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-24, -36, 48, 72, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // HC-SR04
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-13, -39, 9, 5);
+    ctx.fillRect(4, -39, 9, 5);
+
+    // TCRT5000
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-16, -29, 32, 6);
+    for (let i = -2; i <= 2; i++) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(i * 6, -26, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // L298N + WeMos
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(-14, 4, 28, 20);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(-14, -18, 28, 17);
+
+    // Seta frontal
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(-6, -6);
+    ctx.lineTo(6, -6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = 'bold 10px Consolas';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#4ade80';
+    ctx.fillText('ESQ', -14, 33);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText('DIR', 14, 33);
+
+    // Setas de vetor de força
+    function drawForceArrow(x, st, color) {
+      if (st.dir === 0) return;
+      const len = 16 + st.speed * 28;
+      const yEnd = -st.dir * len;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, yEnd);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, yEnd - st.dir * 7);
+      ctx.lineTo(x - 5.5, yEnd + st.dir * 2);
+      ctx.lineTo(x + 5.5, yEnd + st.dir * 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    drawForceArrow(-44, stL, '#22c55e');
+    drawForceArrow( 44, stR, '#f59e0b');
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    const stL = getChannelStatus(state.n1, state.n2, state.pwmL);
+    const stR = getChannelStatus(state.n3, state.n4, state.pwmR);
+
+    if (!state.paused && canvas.width > 50) {
+      const maxSpeed = 140;
+      const wheelBase = 64;
+      const vL = stL.dir * stL.speed * maxSpeed;
+      const vR = stR.dir * stR.speed * maxSpeed;
+
+      const v = (vL + vR) / 2;
+      const omega = (vL - vR) / wheelBase;
+
+      car.angle += omega * dt;
+      car.x += Math.cos(car.angle) * v * dt;
+      car.y += Math.sin(car.angle) * v * dt;
+
+      if (car.x < 30) { car.x = canvas.width - 30; car.trail = []; }
+      if (car.x > canvas.width - 30) { car.x = 30; car.trail = []; }
+      if (car.y < 30) { car.y = canvas.height - 30; car.trail = []; }
+      if (car.y > canvas.height - 30) { car.y = 30; car.trail = []; }
+
+      car.wheelPhaseL -= vL * dt * 0.25;
+      car.wheelPhaseR -= vR * dt * 0.25;
+      car.rotorAngleL = (car.rotorAngleL + stL.dir * stL.speed * 360 * dt) % 360;
+      car.rotorAngleR = (car.rotorAngleR + stR.dir * stR.speed * 360 * dt) % 360;
+
+      if (Math.abs(v) > 2) {
+        const last = car.trail[car.trail.length - 1];
+        if (!last || Math.hypot(car.x - last.x, car.y - last.y) > 4) {
+          car.trail.push({ x: car.x, y: car.y });
+          if (car.trail.length > 480) car.trail.shift();
+        }
+      }
+    }
+
+    if (state.currentScreen === 1) {
+      const deg = (((Math.round((car.angle + Math.PI / 2) * 180 / Math.PI)) % 360) + 360) % 360;
+      document.getElementById('teleHeading').textContent = `${deg}°`;
+      drawArena(stL, stR);
+      renderHBridgeSVG('svgLeft', stL, { q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4', outA: 'OUT1', outB: 'OUT2' }, car.rotorAngleL, '#22c55e');
+      renderHBridgeSVG('svgRight', stR, { q1: 'Q5', q2: 'Q6', q3: 'Q7', q4: 'Q8', outA: 'OUT3', outB: 'OUT4' }, car.rotorAngleR, '#f59e0b');
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Inicialização
+  renderTruthTable();
+  resizeArena();
+  applyPreset('frente');
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
