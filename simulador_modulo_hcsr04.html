@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Módulo HC-SR04 (Ultrassônico) — Estudo + Código Comentado | SENAI</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-2: #162442;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --purple: #c084fc;
+      --senai-red: #e30613;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg); color: var(--text); overflow: hidden;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+    header {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #0c1426 0%, #172554 58%, #1e1b4b 100%);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 8px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-senai {
+      background: var(--senai-red); color: #fff; font-size: 12px; font-weight: 800;
+      padding: 4px 9px; border-radius: 5px; letter-spacing: 0.7px; white-space: nowrap;
+    }
+    .brand-title { font-size: 16.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 9px;
+      background: rgba(7, 13, 26, 0.88); border: 2px solid var(--border);
+      padding: 6px 15px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap;
+    }
+    .status-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+    .nav-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .screen-tab, .fs-btn {
+      background: #13203b; color: #cbd5e1; border: 1.5px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: all 0.14s;
+    }
+    .screen-tab:hover, .fs-btn:hover { border-color: var(--accent); color: #fff; }
+    .screen-tab.active { background: var(--accent); color: #061325; border-color: var(--accent); }
+
+    .screen { flex: 1 1 auto; min-height: 0; padding: 11px; display: none; }
+    .screen.active { display: grid; }
+
+    #screen1 { grid-template-columns: 325px 1.2fr 1fr; gap: 11px; }
+    #screen2 { grid-template-columns: 1.5fr 0.85fr; gap: 14px; }
+
+    .card {
+      background: var(--panel); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 11px; display: flex; flex-direction: column; min-height: 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+
+    .card-header {
+      flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--accent); border-bottom: 1.5px solid var(--border);
+      padding-bottom: 7px; margin-bottom: 9px;
+    }
+
+    .left-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; }
+
+    .sub-box { background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; }
+    .sub-title {
+      font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--accent); margin-bottom: 8px; display: flex; justify-content: space-between;
+    }
+
+    .slider-row {
+      background: #0b1222; border: 1px solid #334155; border-radius: 8px;
+      padding: 7px 9px; margin-bottom: 8px; font-size: 12px;
+    }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .action-btn {
+      width: 100%; background: #1d4ed8; color: #fff; border: 1.5px solid #60a5fa;
+      border-radius: 8px; padding: 9px 10px; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; font-family: inherit; margin-bottom: 6px;
+    }
+    .action-btn:hover { background: #2563eb; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .opt-btn {
+      background: #0b1222; color: #cbd5e1; border: 1.5px solid #334155;
+      border-radius: 7px; padding: 7px 6px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .opt-btn.active { background: rgba(34, 197, 94, 0.22); border-color: var(--green); color: #fff; }
+
+    .pin-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .pin-table th, .pin-table td { border: 1px solid var(--border); padding: 5px 6px; text-align: left; }
+    .pin-table th { background: #172554; color: #fff; font-size: 11px; }
+
+    .warn-box {
+      background: rgba(245, 158, 11, 0.14); border-left: 4px solid var(--amber);
+      padding: 8px 10px; border-radius: 7px; font-size: 12px; line-height: 1.4; color: #fde68a;
+    }
+
+    /* Arena Ultrassônica */
+    .stage-wrap {
+      flex: 1 1 auto; min-height: 0; background: #050a14;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      position: relative; overflow: hidden; cursor: ew-resize;
+    }
+    #ultraCanvas { width: 100%; height: 100%; display: block; }
+    .stage-hint {
+      position: absolute; bottom: 8px; left: 10px;
+      background: rgba(7,13,26,0.88); border: 1px solid var(--border);
+      color: #cbd5e1; font-size: 11.5px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px; pointer-events: none;
+    }
+
+    .formula-box {
+      flex: 0 0 auto; margin-top: 9px;
+      background: #0b1222; border: 1.5px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .f-item { text-align: center; }
+    .f-lbl { font-size: 10.5px; color: var(--muted); font-weight: 800; text-transform: uppercase; }
+    .f-val { font-size: 19px; font-weight: 900; font-family: Consolas, monospace; margin-top: 2px; }
+
+    /* Osciloscópio + Serial */
+    .scope-wrap {
+      flex: 1 1 auto; min-height: 0; background: #040812;
+      border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    #scopeCanvas { width: 100%; height: 100%; display: block; }
+
+    .serial-box {
+      flex: 0 0 auto; margin-top: 9px; height: 135px;
+      background: #030712; border: 1.5px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; font-family: Consolas, monospace; font-size: 12px;
+      color: #86efac; overflow-y: auto; line-height: 1.45;
+    }
+    .serial-head {
+      font-size: 10.5px; font-weight: 800; color: var(--muted);
+      border-bottom: 1px solid #1e293b; padding-bottom: 4px; margin-bottom: 5px;
+      display: flex; justify-content: space-between;
+    }
+
+    /* Tela 2: Código Comentado */
+    .mini-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); }
+    .mini-btn.active { background: rgba(56,189,248,0.24); border-color: var(--accent); color: #fff; }
+
+    pre.code-study {
+      flex: 1 1 auto; margin: 0; background: #050a14;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 15px 18px; font-family: Consolas, "Courier New", monospace;
+      font-size: 14px; line-height: 1.58; color: #e2e8f0;
+      overflow: auto; white-space: pre;
+    }
+    .cm { color: #6ee7b7; }
+    .kw { color: #c084fc; font-weight: 700; }
+    .fn { color: #38bdf8; font-weight: 700; }
+    .num { color: #fbbf24; font-weight: 700; }
+    .str { color: #fca5a5; }
+
+    .study-notes {
+      flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      font-size: 13.5px; line-height: 1.5;
+    }
+    .note-card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent); border-radius: 8px; padding: 11px 13px;
+    }
+    .note-card h4 { margin: 0 0 5px 0; color: var(--accent); font-size: 14px; }
+    .note-card p { margin: 0; color: #cbd5e1; }
+    .note-card.warn { border-left-color: var(--amber); }
+    .note-card.warn h4 { color: #fde68a; }
+
+    .portal-link {
+      background: #1e293b; color: #f1f5f9; border: 1.5px solid #475569;
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .portal-link:hover { border-color: var(--accent); color: #fff; }
+    #ultraCanvas { touch-action: none; }
+
+    @media (max-width: 1100px) {
+      html, body { overflow-x: hidden; overflow-y: auto; height: auto; -webkit-overflow-scrolling: touch; }
+      .app-shell { height: auto; min-height: 100vh; width: 100%; }
+      header { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+      .brand-group { width: 100%; justify-content: space-between; }
+      .brand-title { font-size: 14px; }
+      .status-pill { width: 100%; justify-content: center; white-space: normal; text-align: center; font-size: 12.5px; padding: 6px 10px; }
+      .nav-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .screen-tab { justify-content: center; padding: 9px 8px; font-size: 12.5px; }
+      .fs-btn { display: none; }
+      .screen { padding: 10px; }
+      #screen1, #screen2 { grid-template-columns: 1fr; gap: 12px; }
+      #screen1 > .card:nth-child(2) { order: -1; }
+      .left-col { overflow-y: visible; }
+      .stage-wrap { height: 270px; }
+      .scope-wrap { height: 220px; }
+      pre.code-study { font-size: 12px; padding: 12px; }
+    }
+
+    @media (max-width: 640px) {
+      .stage-wrap { height: 235px; }
+      .f-val { font-size: 15px; }
+      .action-btn, .opt-btn { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand-group">
+      <a class="portal-link" href="./index.html">← Portal</a>
+      <span class="badge-senai">SENAI • CAI</span>
+      <span class="brand-title">Módulo Ultrassônico HC-SR04 — Medição de Distância</span>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">CAMINHO LIVRE — 42,0 cm</span>
+    </div>
+    <div class="nav-actions">
+      <button class="screen-tab active" id="tab1" onclick="switchScreen(1)">🖥️ Tela 1: Simulador (16:9)</button>
+      <button class="screen-tab" id="tab2" onclick="switchScreen(2)">📖 Tela 2: Código Comentado</button>
+      <button class="fs-btn" id="btnFs" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+    </div>
+  </header>
+
+  <!-- ==================== TELA 1: SIMULADOR ==================== -->
+  <main id="screen1" class="screen active">
+    <div class="left-col">
+      <div class="sub-box">
+        <div class="sub-title"><span>Parâmetros do Teste</span><span style="color:var(--green);">40 kHz</span></div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Distância do Obstáculo</span>
+            <span style="color:var(--accent); font-family:Consolas;" id="lblDist">42 cm</span>
+          </div>
+          <input type="range" id="sldDist" min="2" max="110" value="42" oninput="setDist(this.value)">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Limite de Parada do AGV</span>
+            <span style="color:var(--danger); font-family:Consolas;" id="lblLimit">20 cm</span>
+          </div>
+          <input type="range" id="sldLimit" min="8" max="50" value="20" oninput="setLimit(this.value)">
+        </div>
+        <button class="action-btn" onclick="triggerPulse()">⚡ Disparar Pulso TRIG (10 µs)</button>
+        <div class="row-2">
+          <button class="opt-btn active" id="btnAutoPing" onclick="setAutoPing(true)">🔄 Pulso Contínuo</button>
+          <button class="opt-btn" id="btnStepPing" onclick="setAutoPing(false)">👆 Passo a Passo</button>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title"><span>Pinagem no AGV 4WD (Rev. 1.0)</span><span>Jumper 20 cm</span></div>
+        <table class="pin-table">
+          <thead><tr><th>HC-SR04</th><th>Esquemático</th><th>WeMos D1 R32</th></tr></thead>
+          <tbody>
+            <tr><td><strong>VCC</strong></td><td>VCC</td><td>5 V</td></tr>
+            <tr><td><strong>TRIG</strong></td><td>ARD_5</td><td><strong>GPIO 16</strong> (Saída)</td></tr>
+            <tr><td><strong>ECO</strong></td><td>ARD_4</td><td><strong>GPIO 17</strong> (Entrada)</td></tr>
+            <tr><td><strong>GND</strong></td><td>GND</td><td>GND (0 V)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn-box">
+        <strong>💡 Dica de Engenharia (Melhoria):</strong> O pino <strong>ECO</strong> retorna sinal de <strong>5 V</strong>, enquanto o ESP32 trabalha em <strong>3,3 V</strong>. Usar um divisor resistivo (1 kΩ + 2 kΩ) no pino ECO protege o <code>GPIO 17</code>!
+      </div>
+    </div>
+
+    <!-- CENTRO: ONDAS ULTRASSÔNICAS -->
+    <div class="card">
+      <div class="card-header">
+        <span>Propagação da Onda Sonora (343 m/s = 0,0343 cm/µs)</span>
+        <span style="font-size:11.5px; color:var(--muted);">Ida + Volta (÷ 2)</span>
+      </div>
+      <div class="stage-wrap" id="ultraStage">
+        <canvas id="ultraCanvas"></canvas>
+        <div class="stage-hint">🖱️ Arraste o bloco laranja para esquerda/direita para testar a distância</div>
+      </div>
+      <div class="formula-box">
+        <div class="f-item">
+          <div class="f-lbl">Tempo do Eco (t)</div>
+          <div class="f-val" id="valTime" style="color:var(--amber);">2449 µs</div>
+        </div>
+        <div class="f-item">
+          <div class="f-lbl">Fórmula (t × 0,0343 ÷ 2)</div>
+          <div class="f-val" id="valCalc" style="color:var(--accent);">42,0 cm</div>
+        </div>
+        <div class="f-item">
+          <div class="f-lbl">Ação no AGV</div>
+          <div class="f-val" id="valAction" style="color:var(--green);">LIVRE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIREITA: OSCILOSCÓPIO + SERIAL -->
+    <div class="card">
+      <div class="card-header">
+        <span>Osciloscópio — Sinais TRIG (G16) e ECHO (G17)</span>
+        <span style="color:var(--amber); font-size:11.5px;">Largura de Pulso</span>
+      </div>
+      <div class="scope-wrap" id="scopeStage">
+        <canvas id="scopeCanvas"></canvas>
+      </div>
+      <div class="serial-box" id="serialBox">
+        <div class="serial-head"><span>Monitor Serial (115200 bps)</span><span>WeMos D1 R32</span></div>
+        <div id="serialLines"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TELA 2: CÓDIGO COMENTADO PARA ESTUDO ==================== -->
+  <section id="screen2" class="screen">
+    <div class="card">
+      <div class="card-header">
+        <span>Código Comentado Passo a Passo — HC-SR04 (WeMos D1 R32)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="copyCode(this)">Copiar Código</button>
+          <button class="mini-btn active" onclick="switchScreen(1)">Voltar ao Simulador</button>
+        </div>
+      </div>
+      <pre class="code-study" id="studyCode"></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Guia de Estudo para os Alunos (CAI)</span><span>Conceitos-Chave</span></div>
+      <div class="study-notes">
+        <div class="note-card">
+          <h4>1. Como o sensor mede a distância?</h4>
+          <p>O ESP32 envia um pulso curto de <strong>10 µs</strong> no pino <code>TRIG</code>. O HC-SR04 emite 8 rajadas de ultrassom (40 kHz) pelo transdutor <strong>T</strong>. A onda bate no obstáculo e retorna ao receptor <strong>R</strong>.</p>
+        </div>
+        <div class="note-card">
+          <h4>2. O que faz a função <code>pulseIn(PIN_ECHO, HIGH, 25000)</code>?</h4>
+          <p>Ela mede em <strong>microssegundos (µs)</strong> quanto tempo o pino <code>ECHO</code> permaneceu em nível lógico <strong>HIGH</strong>. O terceiro parâmetro (<code>25000</code>) é o <em>timeout</em>: se nenhum eco voltar em 25 ms (~4,2 m), retorna <code>0</code> sem travar o código do AGV.</p>
+        </div>
+        <div class="note-card">
+          <h4>3. De onde vem a constante <code>0.0343 / 2</code>?</h4>
+          <p>A velocidade do som no ar é ~<strong>343 m/s</strong>, que equivale a <strong>0,0343 cm/µs</strong>. Dividimos por <strong>2</strong> porque o som percorre o caminho de <em>ida até o objeto</em> e de <em>volta até o sensor</em>.</p>
+        </div>
+        <div class="note-card warn">
+          <h4>4. Boas práticas na bancada</h4>
+          <p>Aguarde pelo menos <strong>60 ms</strong> entre medições para evitar que ecos antigos interfiram na leitura nova. E lembre-se: use um <strong>divisor de tensão</strong> no pino <code>ECHO</code> para reduzir 5 V para ~3,3 V no ESP32!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const state = {
+    screen: 1,
+    distCm: 42,
+    limitCm: 20,
+    autoPing: true,
+    waveProgress: 0, // 0..1 (ida), 1..2 (volta)
+    waveActive: true,
+    dragging: false,
+    lastPingTime: 0,
+    serialHistory: []
+  };
+
+  const CODE_TEXT = `/* =========================================================================
+ *  ESTUDO DE MÓDULO: SENSOR ULTRASSÔNICO HC-SR04 (Sem biblioteca externa)
+ *  Placa: WeMos D1 R32 (ESP32) — Esquemático AGV 4WD - Chassi (Rev. 1.0)
+ * ========================================================================= */
+
+// 1) Definição dos pinos conforme o esquemático AGV 4WD
+const int PIN_TRIG = 16;          // Pino ARD_5 -> envia pulso de disparo (SAÍDA)
+const int PIN_ECHO = 17;          // Pino ARD_4 -> recebe pulso de eco    (ENTRADA)
+
+// Distância limite em centímetros para o AGV parar ou desviar
+const float DIST_OBSTACULO_CM = 20.0;
+
+void setup() {
+  Serial.begin(115200);           // Inicia Monitor Serial para depuração
+
+  pinMode(PIN_TRIG, OUTPUT);      // TRIG é controlado pelo ESP32 (saída)
+  pinMode(PIN_ECHO, INPUT);       // ECHO é lido pelo ESP32 (entrada)
+
+  digitalWrite(PIN_TRIG, LOW);    // Garante TRIG desligado ao iniciar
+  Serial.println("=== Teste do Sensor Ultrassonico HC-SR04 ===");
+}
+
+// Função dedicada para medir e retornar a distância em centímetros
+float medirDistanciaCm() {
+  // Passo A: Pulso limpo de 2 microssegundos em LOW para estabilizar
+  digitalWrite(PIN_TRIG, LOW);
+  delayMicroseconds(2);
+
+  // Passo B: Envia pulso HIGH por exatamente 10 microssegundos (exigência do datasheet)
+  digitalWrite(PIN_TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(PIN_TRIG, LOW);
+
+  // Passo C: Mede a duração (em µs) do pulso HIGH retornado no pino ECHO
+  // Timeout de 25000 µs evita que o código trave se não houver obstáculo
+  unsigned long duracaoUs = pulseIn(PIN_ECHO, HIGH, 25000);
+
+  // Se retornou 0, significa que não houve eco dentro do alcance (~4 m)
+  if (duracaoUs == 0) {
+    return 999.0;                 // Valor alto indicando caminho livre
+  }
+
+  // Passo D: Converte tempo (µs) em distância (cm)
+  // Velocidade do som = 343 m/s = 0,0343 cm/µs | Divide por 2 (ida e volta)
+  float distancia = (duracaoUs * 0.0343) / 2.0;
+  return distancia;
+}
+
+void loop() {
+  float dist = medirDistanciaCm();
+
+  Serial.print("Distancia: ");
+  if (dist >= 999.0) {
+    Serial.println("Fora de alcance (Livre)");
+  } else {
+    Serial.print(dist, 1);
+    Serial.print(" cm -> ");
+
+    // Tomada de decisão lógica (mesma usada no AGV 4WD)
+    if (dist <= DIST_OBSTACULO_CM) {
+      Serial.println("ALERTA! OBSTACULO DETECTADO (PARAR/DESVIAR)");
+    } else {
+      Serial.println("Caminho livre (SEGUIR)");
+    }
+  }
+
+  // Aguarda no mínimo 60 ms entre leituras para não misturar ecos antigos
+  delay(100);
+}`;
+
+  function renderHighlightedCode() {
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const html = CODE_TEXT.split('\n').map(line => {
+      const idx = line.indexOf('//');
+      let codePart = idx >= 0 ? line.slice(0, idx) : line;
+      let cmPart = idx >= 0 ? line.slice(idx) : '';
+      if (line.trim().startsWith('/*') || line.trim().startsWith('*')) {
+        return `<span class="cm">${esc(line)}</span>`;
+      }
+      codePart = esc(codePart)
+        .replace(/\b(const|int|float|unsigned|long|void|if|else|return)\b/g, '<span class="kw">$1</span>')
+        .replace(/\b(Serial|pinMode|digitalWrite|delayMicroseconds|pulseIn|delay|medirDistanciaCm)\b/g, '<span class="fn">$1</span>')
+        .replace(/\b(\d+(\.\d+)?)\b/g, '<span class="num">$1</span>');
+      return codePart + (cmPart ? `<span class="cm">${esc(cmPart)}</span>` : '');
+    }).join('\n');
+    document.getElementById('studyCode').innerHTML = html;
+  }
+
+  function copyCode(btn) {
+    navigator.clipboard.writeText(CODE_TEXT).then(() => {
+      const old = btn.innerText; btn.innerText = 'Copiado!';
+      setTimeout(() => btn.innerText = old, 1400);
+    });
+  }
+
+  function switchScreen(n) {
+    state.screen = n;
+    document.getElementById('screen1').classList.toggle('active', n === 1);
+    document.getElementById('screen2').classList.toggle('active', n === 2);
+    document.getElementById('tab1').classList.toggle('active', n === 1);
+    document.getElementById('tab2').classList.toggle('active', n === 2);
+    if (n === 1) requestAnimationFrame(resizeAll);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  function setDist(v) {
+    state.distCm = Number(v);
+    document.getElementById('sldDist').value = state.distCm;
+    syncMetrics();
+  }
+
+  function setLimit(v) {
+    state.limitCm = Number(v);
+    document.getElementById('lblLimit').textContent = `${state.limitCm} cm`;
+    syncMetrics();
+  }
+
+  function setAutoPing(isAuto) {
+    state.autoPing = isAuto;
+    document.getElementById('btnAutoPing').classList.toggle('active', isAuto);
+    document.getElementById('btnStepPing').classList.toggle('active', !isAuto);
+    if (isAuto) triggerPulse();
+  }
+
+  function triggerPulse() {
+    state.waveProgress = 0;
+    state.waveActive = true;
+    logSerial();
+  }
+
+  function logSerial() {
+    const us = Math.round((state.distCm * 2) / 0.0343);
+    const alert = state.distCm <= state.limitCm;
+    const msg = `t=${us} us | Dist: ${state.distCm.toFixed(1)} cm -> ${alert ? 'ALERTA! PARAR/DESVIAR' : 'Livre (SEGUIR)'}`;
+    state.serialHistory.push({ msg, alert });
+    if (state.serialHistory.length > 7) state.serialHistory.shift();
+    document.getElementById('serialLines').innerHTML = state.serialHistory
+      .map(x => `<div style="color:${x.alert ? '#fca5a5' : '#86efac'}">&gt; ${x.msg}</div>`).join('');
+  }
+
+  function syncMetrics() {
+    const us = Math.round((state.distCm * 2) / 0.0343);
+    const alert = state.distCm <= state.limitCm;
+    document.getElementById('lblDist').textContent = `${state.distCm} cm`;
+    document.getElementById('valTime').textContent = `${us} µs`;
+    document.getElementById('valCalc').textContent = `${state.distCm.toFixed(1)} cm`;
+    const act = document.getElementById('valAction');
+    act.textContent = alert ? 'PARAR!' : 'LIVRE';
+    act.style.color = alert ? '#ef4444' : '#22c55e';
+
+    const dot = document.getElementById('statusDot');
+    dot.style.background = alert ? '#ef4444' : '#22c55e';
+    dot.style.boxShadow = `0 0 12px ${alert ? '#ef4444' : '#22c55e'}`;
+    document.getElementById('statusText').textContent = alert
+      ? `OBSTÁCULO DETECTADO — ${state.distCm.toFixed(1)} cm (≤ ${state.limitCm} cm)`
+      : `CAMINHO LIVRE — ${state.distCm.toFixed(1)} cm`;
+  }
+
+  // ==================== CANVAS: BANCADA ULTRASSÔNICA + OSCILOSCÓPIO ====================
+  const uCanvas = document.getElementById('ultraCanvas');
+  const uCtx = uCanvas.getContext('2d');
+  const sCanvas = document.getElementById('scopeCanvas');
+  const sCtx = sCanvas.getContext('2d');
+
+  function resizeAll() {
+    const ur = document.getElementById('ultraStage').getBoundingClientRect();
+    if (ur.width > 40) { uCanvas.width = Math.round(ur.width); uCanvas.height = Math.round(ur.height); }
+    const sr = document.getElementById('scopeStage').getBoundingClientRect();
+    if (sr.width > 40) { sCanvas.width = Math.round(sr.width); sCanvas.height = Math.round(sr.height); }
+  }
+  window.addEventListener('resize', resizeAll);
+
+  // Arrastar obstáculo na régua
+  function updateDistFromPointer(e) {
+    const rect = uCanvas.getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const xStart = 95, xEnd = uCanvas.width - 42;
+    const cm = Math.round(2 + ((cx - xStart) / Math.max(1, xEnd - xStart)) * 108);
+    setDist(Math.max(2, Math.min(110, cm)));
+  }
+
+  uCanvas.addEventListener('mousedown', (e) => { state.dragging = true; updateDistFromPointer(e); });
+  window.addEventListener('mousemove', (e) => { if (state.dragging) updateDistFromPointer(e); });
+  window.addEventListener('mouseup', () => { state.dragging = false; });
+  uCanvas.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); state.dragging = true; updateDistFromPointer(e); }, { passive: false });
+  window.addEventListener('touchmove', (e) => { if (state.dragging) { if (e.cancelable) e.preventDefault(); updateDistFromPointer(e); } }, { passive: false });
+  window.addEventListener('touchend', () => { state.dragging = false; });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') { e.preventDefault(); switchScreen(state.screen === 1 ? 2 : 1); }
+  });
+
+  function drawUltraStage() {
+    const W = uCanvas.width, H = uCanvas.height;
+    if (W < 30 || H < 30) return;
+    uCtx.clearRect(0, 0, W, H);
+
+    const xSensor = 95;
+    const xMax = W - 42;
+    const midY = H * 0.48;
+    const cmToX = cm => xSensor + ((cm - 2) / 108) * (xMax - xSensor);
+
+    const xLimit = cmToX(state.limitCm);
+    const xObj = cmToX(state.distCm);
+
+    // Zona de alerta (<= limitCm)
+    uCtx.fillStyle = 'rgba(239, 68, 68, 0.12)';
+    uCtx.fillRect(xSensor, 24, xLimit - xSensor, H - 72);
+    uCtx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
+    uCtx.setLineDash([6, 4]);
+    uCtx.beginPath(); uCtx.moveTo(xLimit, 24); uCtx.lineTo(xLimit, H - 48); uCtx.stroke();
+    uCtx.setLineDash([]);
+    uCtx.fillStyle = '#fca5a5'; uCtx.font = 'bold 11px Segoe UI'; uCtx.textAlign = 'center';
+    uCtx.fillText(`Limite (${state.limitCm} cm)`, xLimit, 18);
+
+    // Régua inferior (cm)
+    const rulerY = H - 42;
+    uCtx.strokeStyle = '#475569'; uCtx.lineWidth = 2;
+    uCtx.beginPath(); uCtx.moveTo(xSensor, rulerY); uCtx.lineTo(xMax, rulerY); uCtx.stroke();
+    for (let cm = 10; cm <= 110; cm += 10) {
+      const rx = cmToX(cm);
+      uCtx.beginPath(); uCtx.moveTo(rx, rulerY - 6); uCtx.lineTo(rx, rulerY + 6); uCtx.stroke();
+      uCtx.fillStyle = '#94a3b8'; uCtx.font = '11px Consolas'; uCtx.textAlign = 'center';
+      uCtx.fillText(`${cm}`, rx, rulerY + 20);
+    }
+
+    // Módulo HC-SR04 desenhado à esquerda
+    uCtx.fillStyle = '#1d4ed8'; uCtx.strokeStyle = '#60a5fa'; uCtx.lineWidth = 2;
+    uCtx.beginPath(); uCtx.roundRect(22, midY - 68, 52, 136, 8); uCtx.fill(); uCtx.stroke();
+    // Transdutores T e R
+    uCtx.fillStyle = '#cbd5e1'; uCtx.strokeStyle = '#475569';
+    uCtx.fillRect(74, midY - 52, 20, 38); uCtx.strokeRect(74, midY - 52, 20, 38);
+    uCtx.fillRect(74, midY + 14, 20, 38); uCtx.strokeRect(74, midY + 14, 20, 38);
+    uCtx.fillStyle = '#fff'; uCtx.font = 'bold 12px Consolas'; uCtx.textAlign = 'center';
+    uCtx.fillText('T', 48, midY - 29); uCtx.fillText('R', 48, midY + 37);
+    uCtx.fillStyle = '#bae6fd'; uCtx.font = 'bold 11px Segoe UI';
+    uCtx.fillText('HC-SR04', 48, midY - 76);
+
+    // Onda Ultrassônica Animada (Ida = azul de T até Objeto | Volta = verde/amarelo de Objeto até R)
+    if (state.waveActive) {
+      const p = state.waveProgress;
+      if (p <= 1.0) {
+        const wx = xSensor + (xObj - xSensor) * p;
+        for (let k = 0; k < 3; k++) {
+          const offset = wx - k * 14;
+          if (offset > xSensor && offset < xObj) {
+            uCtx.strokeStyle = `rgba(56, 189, 248, ${1 - k * 0.28})`;
+            uCtx.lineWidth = 3;
+            uCtx.beginPath();
+            uCtx.arc(offset - 12, midY - 33, 22 + k * 4, -0.55, 0.55);
+            uCtx.stroke();
+          }
+        }
+        uCtx.fillStyle = '#38bdf8'; uCtx.font = 'bold 12px Segoe UI'; uCtx.textAlign = 'center';
+        uCtx.fillText('IDA (40 kHz) ➔', (xSensor + xObj) / 2, midY - 60);
+      } else if (p <= 2.0) {
+        const rp = p - 1.0;
+        const wx = xObj - (xObj - xSensor) * rp;
+        for (let k = 0; k < 3; k++) {
+          const offset = wx + k * 14;
+          if (offset > xSensor && offset < xObj) {
+            uCtx.strokeStyle = `rgba(34, 197, 94, ${1 - k * 0.28})`;
+            uCtx.lineWidth = 3;
+            uCtx.beginPath();
+            uCtx.arc(offset + 12, midY + 33, 22 + k * 4, Math.PI - 0.55, Math.PI + 0.55);
+            uCtx.stroke();
+          }
+        }
+        uCtx.fillStyle = '#4ade80'; uCtx.font = 'bold 12px Segoe UI'; uCtx.textAlign = 'center';
+        uCtx.fillText('⬅ ECO (RETORNO)', (xSensor + xObj) / 2, midY + 72);
+      }
+    }
+
+    // Obstáculo arrastável
+    const alert = state.distCm <= state.limitCm;
+    uCtx.fillStyle = alert ? '#dc2626' : '#d97706';
+    uCtx.strokeStyle = alert ? '#fecaca' : '#fde68a';
+    uCtx.lineWidth = 2.5;
+    uCtx.beginPath(); uCtx.roundRect(xObj, midY - 56, 30, 112, 6); uCtx.fill(); uCtx.stroke();
+    uCtx.fillStyle = '#fff'; uCtx.font = 'bold 12px Consolas'; uCtx.textAlign = 'center';
+    uCtx.fillText(`${state.distCm}cm`, xObj + 15, midY - 64);
+  }
+
+  function drawScope() {
+    const W = sCanvas.width, H = sCanvas.height;
+    if (W < 30 || H < 30) return;
+    sCtx.clearRect(0, 0, W, H);
+
+    // Grade do osciloscópio
+    sCtx.strokeStyle = 'rgba(56, 189, 248, 0.1)'; sCtx.lineWidth = 1;
+    for (let x = 0; x < W; x += 28) { sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, H); sCtx.stroke(); }
+    for (let y = 0; y < H; y += 28) { sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(W, y); sCtx.stroke(); }
+
+    const yTrigLow = H * 0.36, yTrigHigh = H * 0.16;
+    const yEchoLow = H * 0.82, yEchoHigh = H * 0.58;
+    const x0 = 24, x1 = W - 20;
+
+    // Canal 1: TRIG (10 µs)
+    sCtx.fillStyle = '#38bdf8'; sCtx.font = 'bold 12px Consolas';
+    sCtx.fillText('CH1: TRIG (GPIO 16) — Pulso 10 µs', x0, yTrigHigh - 8);
+    sCtx.strokeStyle = '#38bdf8'; sCtx.lineWidth = 2.5;
+    sCtx.beginPath();
+    sCtx.moveTo(x0, yTrigLow);
+    sCtx.lineTo(x0 + 36, yTrigLow);
+    sCtx.lineTo(x0 + 36, yTrigHigh);
+    sCtx.lineTo(x0 + 50, yTrigHigh);
+    sCtx.lineTo(x0 + 50, yTrigLow);
+    sCtx.lineTo(x1, yTrigLow);
+    sCtx.stroke();
+
+    // Canal 2: ECHO (largura proporcional à distância)
+    const us = Math.round((state.distCm * 2) / 0.0343);
+    const echoStart = x0 + 68;
+    const echoWidth = Math.max(10, ((state.distCm / 110) * (x1 - echoStart - 24)));
+    const alert = state.distCm <= state.limitCm;
+    const colEcho = alert ? '#f87171' : '#4ade80';
+
+    sCtx.fillStyle = colEcho; sCtx.font = 'bold 12px Consolas';
+    sCtx.fillText(`CH2: ECHO (GPIO 17) — Largura = ${us} µs`, x0, yEchoHigh - 8);
+    sCtx.strokeStyle = colEcho; sCtx.lineWidth = 2.8;
+    sCtx.beginPath();
+    sCtx.moveTo(x0, yEchoLow);
+    sCtx.lineTo(echoStart, yEchoLow);
+    sCtx.lineTo(echoStart, yEchoHigh);
+    sCtx.lineTo(echoStart + echoWidth, yEchoHigh);
+    sCtx.lineTo(echoStart + echoWidth, yEchoLow);
+    sCtx.lineTo(x1, yEchoLow);
+    sCtx.stroke();
+
+    // Seta de largura do pulso ECHO
+    sCtx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+    sCtx.fillRect(echoStart, yEchoHigh, echoWidth, yEchoLow - yEchoHigh);
+    sCtx.fillStyle = '#fde047'; sCtx.font = 'bold 11.5px Consolas'; sCtx.textAlign = 'center';
+    sCtx.fillText(`${us} µs`, echoStart + echoWidth / 2, (yEchoHigh + yEchoLow) / 2 + 4);
+    sCtx.textAlign = 'left';
+  }
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    if (state.waveActive) {
+      // Velocidade visual inversamente proporcional à distância (mais perto = eco mais rápido!)
+      const speed = 2.6 / Math.max(0.45, state.distCm / 40);
+      state.waveProgress += dt * speed;
+      if (state.waveProgress > 2.25) {
+        if (state.autoPing) {
+          state.waveProgress = 0;
+          if (now - state.lastPingTime > 600) {
+            state.lastPingTime = now;
+            logSerial();
+          }
+        } else {
+          state.waveActive = false;
+        }
+      }
+    }
+
+    if (state.screen === 1) {
+      drawUltraStage();
+      drawScope();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  renderHighlightedCode();
+  resizeAll();
+  syncMetrics();
+  logSerial();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Módulo RFID RC522 (SPI 13,56 MHz) — Estudo + Código Comentado | SENAI</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-2: #162442;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --purple: #c084fc;
+      --senai-red: #e30613;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg); color: var(--text); overflow: hidden;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+    header {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #0c1426 0%, #172554 58%, #1e1b4b 100%);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 8px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-senai {
+      background: var(--senai-red); color: #fff; font-size: 12px; font-weight: 800;
+      padding: 4px 9px; border-radius: 5px; letter-spacing: 0.7px; white-space: nowrap;
+    }
+    .brand-title { font-size: 16.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 9px;
+      background: rgba(7, 13, 26, 0.88); border: 2px solid var(--border);
+      padding: 6px 15px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap;
+    }
+    .status-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+
+    .nav-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .screen-tab, .fs-btn {
+      background: #13203b; color: #cbd5e1; border: 1.5px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .screen-tab:hover, .fs-btn:hover { border-color: var(--accent); color: #fff; }
+    .screen-tab.active { background: var(--accent); color: #061325; border-color: var(--accent); }
+
+    .screen { flex: 1 1 auto; min-height: 0; padding: 11px; display: none; }
+    .screen.active { display: grid; }
+
+    #screen1 { grid-template-columns: 335px 1.15fr 1fr; gap: 11px; }
+    #screen2 { grid-template-columns: 1.5fr 0.85fr; gap: 14px; }
+
+    .card {
+      background: var(--panel); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 11px; display: flex; flex-direction: column; min-height: 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+
+    .card-header {
+      flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--accent); border-bottom: 1.5px solid var(--border);
+      padding-bottom: 7px; margin-bottom: 9px;
+    }
+
+    .left-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; }
+    .sub-box { background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; }
+    .sub-title {
+      font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--accent); margin-bottom: 8px; display: flex; justify-content: space-between;
+    }
+
+    .tag-btn {
+      width: 100%; background: #0b1222; border: 1.5px solid #334155; color: #f1f5f9;
+      border-radius: 9px; padding: 9px 10px; margin-bottom: 7px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: inherit; text-align: left; transition: all 0.14s;
+    }
+    .tag-btn:last-child { margin-bottom: 0; }
+    .tag-btn:hover { border-color: var(--accent); transform: translateX(2px); }
+    .tag-btn.active { background: rgba(56,189,248,0.2); border-color: var(--accent); box-shadow: 0 0 12px rgba(56,189,248,0.25); }
+    .tag-name { font-size: 12.5px; font-weight: 800; display: block; }
+    .tag-uid { font-size: 11px; font-family: Consolas, monospace; color: var(--muted); }
+    .tag-badge { font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 5px; white-space: nowrap; }
+
+    .pin-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .pin-table th, .pin-table td { border: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+    .pin-table th { background: #172554; color: #fff; font-size: 10.5px; }
+
+    .danger-box {
+      background: rgba(239, 68, 68, 0.16); border-left: 4px solid var(--danger);
+      padding: 8px 10px; border-radius: 7px; font-size: 12px; line-height: 1.4; color: #fecaca;
+    }
+
+    /* Centro: Leitor RC522 + Barramento SPI */
+    .reader-stage {
+      flex: 1 1 auto; min-height: 0; background: #050a14;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; padding: 8px;
+    }
+    #rfidSvg { width: 100%; height: 100%; display: block; }
+
+    .spi-strip {
+      flex: 0 0 auto; margin-top: 9px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+    }
+    .spi-pin {
+      background: #0b1222; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 6px 8px; text-align: center; transition: all 0.15s;
+    }
+    .spi-pin.active { border-color: var(--green); background: rgba(34,197,94,0.16); box-shadow: 0 0 10px rgba(34,197,94,0.22); }
+    .spi-name { font-size: 12px; font-weight: 900; font-family: Consolas, monospace; color: var(--accent); }
+    .spi-gpio { font-size: 10.5px; color: var(--muted); }
+
+    /* Direita: Decodificador UID + LCD + Serial */
+    .uid-box {
+      flex: 0 0 auto; background: #0b1222; border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 10px; margin-bottom: 9px;
+    }
+    .uid-bytes {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 7px;
+    }
+    .byte-cell {
+      background: #162442; border: 1.5px solid #334155; border-radius: 8px;
+      padding: 8px 4px; text-align: center; font-family: Consolas, monospace;
+    }
+    .byte-hex { font-size: 20px; font-weight: 900; color: #fde047; }
+    .byte-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .lcd-bezel {
+      flex: 0 0 auto; background: #1e293b; border: 2px solid #475569;
+      border-radius: 9px; padding: 7px 10px; margin-bottom: 9px;
+    }
+    .lcd-screen {
+      background: #133c85; border: 2px solid #0b2452; border-radius: 5px;
+      padding: 8px 10px; font-family: Consolas, monospace; font-size: 16.5px; font-weight: 800;
+      letter-spacing: 1.5px; color: #e0f2fe; text-shadow: 0 0 8px rgba(186,230,253,0.7);
+      line-height: 1.35; white-space: pre;
+    }
+
+    .serial-box {
+      flex: 1 1 auto; min-height: 110px; background: #030712;
+      border: 1.5px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; font-family: Consolas, monospace; font-size: 12px;
+      color: #86efac; overflow-y: auto; line-height: 1.48;
+    }
+
+    /* Tela 2 */
+    .mini-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.active { background: rgba(56,189,248,0.24); border-color: var(--accent); color: #fff; }
+
+    pre.code-study {
+      flex: 1 1 auto; margin: 0; background: #050a14;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 15px 18px; font-family: Consolas, monospace;
+      font-size: 13.8px; line-height: 1.56; color: #e2e8f0;
+      overflow: auto; white-space: pre;
+    }
+    .cm { color: #6ee7b7; }
+    .kw { color: #c084fc; font-weight: 700; }
+    .fn { color: #38bdf8; font-weight: 700; }
+    .num { color: #fbbf24; font-weight: 700; }
+
+    .study-notes { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+    .note-card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent); border-radius: 8px; padding: 11px 13px;
+    }
+    .note-card h4 { margin: 0 0 5px 0; color: var(--accent); font-size: 14px; }
+    .note-card p { margin: 0; color: #cbd5e1; }
+    .note-card.danger { border-left-color: var(--danger); }
+    .note-card.danger h4 { color: #fca5a5; }
+
+    @keyframes rfPulse {
+      0% { r: 22; opacity: 0.9; }
+      100% { r: 82; opacity: 0; }
+    }
+    .rf-wave { animation: rfPulse 1.3s ease-out infinite; }
+
+    .portal-link {
+      background: #1e293b; color: #f1f5f9; border: 1.5px solid #475569;
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .portal-link:hover { border-color: var(--accent); color: #fff; }
+
+    @media (max-width: 1100px) {
+      html, body { overflow-x: hidden; overflow-y: auto; height: auto; -webkit-overflow-scrolling: touch; }
+      .app-shell { height: auto; min-height: 100vh; width: 100%; }
+      header { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+      .brand-group { width: 100%; justify-content: space-between; }
+      .brand-title { font-size: 14px; }
+      .status-pill { width: 100%; justify-content: center; white-space: normal; text-align: center; font-size: 12.5px; padding: 6px 10px; }
+      .nav-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .screen-tab { justify-content: center; padding: 9px 8px; font-size: 12.5px; }
+      .fs-btn { display: none; }
+      .screen { padding: 10px; }
+      #screen1, #screen2 { grid-template-columns: 1fr; gap: 12px; }
+      .left-col { overflow-y: visible; }
+      .reader-stage { height: 280px; }
+      pre.code-study { font-size: 12px; padding: 12px; }
+    }
+
+    @media (max-width: 640px) {
+      .tag-btn { min-height: 48px; }
+      .spi-strip { grid-template-columns: repeat(2, 1fr); }
+      .byte-hex { font-size: 17px; }
+      .lcd-screen { font-size: 14px; letter-spacing: 1px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand-group">
+      <a class="portal-link" href="./index.html">← Portal</a>
+      <span class="badge-senai">SENAI • CAI</span>
+      <span class="brand-title">Módulo Leitor RFID RC522 — Barramento SPI (13,56 MHz)</span>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">AGUARDANDO APROXIMAÇÃO DE TAG RFID...</span>
+    </div>
+    <div class="nav-actions">
+      <button class="screen-tab active" id="tab1" onclick="switchScreen(1)">🖥️ Tela 1: Simulador (16:9)</button>
+      <button class="screen-tab" id="tab2" onclick="switchScreen(2)">📖 Tela 2: Código Comentado</button>
+      <button class="fs-btn" id="btnFs" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+    </div>
+  </header>
+
+  <!-- ==================== TELA 1 ==================== -->
+  <main id="screen1" class="screen active">
+    <div class="left-col">
+      <div class="sub-box">
+        <div class="sub-title"><span>Aproxime uma Tag do Leitor</span><span>Clique p/ ler</span></div>
+        <button class="tag-btn" id="tag0" onclick="scanTag(0)">
+          <div><span class="tag-name">🟦 Estação 01 — Almoxarifado</span><span class="tag-uid">UID: A3 4F 19 8B</span></div>
+          <span class="tag-badge" style="background:rgba(56,189,248,0.2);color:#7dd3fc;">CARGA</span>
+        </button>
+        <button class="tag-btn" id="tag1" onclick="scanTag(1)">
+          <div><span class="tag-name">🟩 Estação 02 — Montagem</span><span class="tag-uid">UID: 7C 21 E0 54</span></div>
+          <span class="tag-badge" style="background:rgba(34,197,94,0.2);color:#86efac;">DESCARGA</span>
+        </button>
+        <button class="tag-btn" id="tag2" onclick="scanTag(2)">
+          <div><span class="tag-name">🟨 Chaveiro — Retornar Base</span><span class="tag-uid">UID: 1F 90 B2 3D</span></div>
+          <span class="tag-badge" style="background:rgba(245,158,11,0.2);color:#fde68a;">BASE</span>
+        </button>
+        <button class="tag-btn" id="tag3" onclick="scanTag(3)">
+          <div><span class="tag-name">🟥 Tag Não Cadastrada</span><span class="tag-uid">UID: DE AD BE EF</span></div>
+          <span class="tag-badge" style="background:rgba(239,68,68,0.2);color:#fca5a5;">NEGADA</span>
+        </button>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title"><span>Pinagem SPI no AGV 4WD (Rev. 1.0)</span><span>MFRC522</span></div>
+        <table class="pin-table">
+          <thead><tr><th>RC522</th><th>Esquemático</th><th>WeMos D1 R32</th></tr></thead>
+          <tbody>
+            <tr><td><strong>SDA (SS)</strong></td><td>ARD_10</td><td><strong>GPIO 5</strong></td></tr>
+            <tr><td><strong>SCK</strong></td><td>ARD_13</td><td><strong>GPIO 18</strong></td></tr>
+            <tr><td><strong>MOSI</strong></td><td>ARD_11</td><td><strong>GPIO 23</strong></td></tr>
+            <tr><td><strong>MISO</strong></td><td>ARD_12</td><td><strong>GPIO 19</strong></td></tr>
+            <tr><td><strong>RST</strong></td><td>ARD_A0</td><td><strong>GPIO 2</strong></td></tr>
+            <tr><td style="color:#fca5a5;"><strong>3.3V</strong></td><td style="color:#fca5a5;">3.3V</td><td style="color:#fca5a5;"><strong>3,3 V (OBRIGATÓRIO!)</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="danger-box">
+        <strong>⚠️ PERIGO DE QUEIMA:</strong> Alimente o RC522 <strong>EXCLUSIVAMENTE em 3,3 V</strong>! Ligar o pino <code>3.3V</code> na linha de <code>5V</code> danifica permanentemente o chip MFRC522.
+      </div>
+    </div>
+
+    <!-- CENTRO: ANTENA RC522 + COMUNICAÇÃO SPI -->
+    <div class="card">
+      <div class="card-header">
+        <span>Leitor RFID-RC522 — Indução Eletromagnética (13,56 MHz)</span>
+        <span style="color:var(--green); font-size:11.5px;">Tag Passiva (sem bateria)</span>
+      </div>
+      <div class="reader-stage">
+        <svg id="rfidSvg" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="spi-strip">
+        <div class="spi-pin" id="spiSS"><div class="spi-name">SS / SDA</div><div class="spi-gpio">GPIO 5</div></div>
+        <div class="spi-pin" id="spiSCK"><div class="spi-name">SCK (Clock)</div><div class="spi-gpio">GPIO 18</div></div>
+        <div class="spi-pin" id="spiMOSI"><div class="spi-name">MOSI →</div><div class="spi-gpio">GPIO 23</div></div>
+        <div class="spi-pin" id="spiMISO"><div class="spi-name">← MISO</div><div class="spi-gpio">GPIO 19</div></div>
+      </div>
+    </div>
+
+    <!-- DIREITA: UID + LCD + MONITOR SERIAL -->
+    <div class="card">
+      <div class="card-header"><span>Decodificação do UID (4 Bytes Hex) e Resposta do AGV</span><span>MIFARE 1K</span></div>
+      <div class="uid-box">
+        <div style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase;">Identificador Único (UID) Lido da Tag</div>
+        <div class="uid-bytes">
+          <div class="byte-cell"><div class="byte-hex" id="b0">--</div><div class="byte-lbl">Byte 0</div></div>
+          <div class="byte-cell"><div class="byte-hex" id="b1">--</div><div class="byte-lbl">Byte 1</div></div>
+          <div class="byte-cell"><div class="byte-hex" id="b2">--</div><div class="byte-lbl">Byte 2</div></div>
+          <div class="byte-cell"><div class="byte-hex" id="b3">--</div><div class="byte-lbl">Byte 3</div></div>
+        </div>
+      </div>
+
+      <div class="lcd-bezel">
+        <div style="font-size:10px; font-weight:800; color:#94a3b8; margin-bottom:4px; display:flex; justify-content:space-between;">
+          <span>RESPOSTA NO DISPLAY LCD 16x2 I2C</span><span>SELDI-2</span>
+        </div>
+        <div class="lcd-screen" id="lcdScreen">AGV 4WD - RFID
+Aproxime a Tag..</div>
+      </div>
+
+      <div class="serial-box" id="serialBox">
+        <div style="font-size:10.5px; font-weight:800; color:var(--muted); border-bottom:1px solid #1e293b; padding-bottom:4px; margin-bottom:5px;">
+          Monitor Serial (115200 bps) — Log SPI / MFRC522
+        </div>
+        <div id="serialLines"><div>&gt; Leitor RC522 inicializado. Aguardando cartao...</div></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TELA 2: CÓDIGO COMENTADO ==================== -->
+  <section id="screen2" class="screen">
+    <div class="card">
+      <div class="card-header">
+        <span>Código Comentado Passo a Passo — RFID RC522 (WeMos D1 R32)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="copyCode(this)">Copiar Código</button>
+          <button class="mini-btn active" onclick="switchScreen(1)">Voltar ao Simulador</button>
+        </div>
+      </div>
+      <pre class="code-study" id="studyCode"></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Guia de Estudo para os Alunos (CAI)</span><span>Protocolo SPI</span></div>
+      <div class="study-notes">
+        <div class="note-card">
+          <h4>1. Como a tag funciona sem bateria?</h4>
+          <p>A antena espiral do RC522 gera um campo eletromagnético de <strong>13,56 MHz</strong>. Quando a tag se aproxima (~2 a 4 cm), a bobina interna capta energia por indução e transmite seu código <strong>UID</strong> de volta ao leitor.</p>
+        </div>
+        <div class="note-card">
+          <h4>2. O que é o barramento SPI (4 fios)?</h4>
+          <p>É um protocolo serial rápido usado pelo RC522: <code>SCK</code> (relógio), <code>MOSI</code> (dados do ESP32 para o leitor), <code>MISO</code> (dados do leitor para o ESP32) e <code>SS/SDA</code> (seleciona o módulo ativo).</p>
+        </div>
+        <div class="note-card">
+          <h4>3. Biblioteca necessária na Arduino IDE</h4>
+          <p>Instale a biblioteca <strong>MFRC522</strong> (de <em>GithubCommunity</em>) pelo Gerenciador de Bibliotecas antes de compilar o código no WeMos D1 R32.</p>
+        </div>
+        <div class="note-card danger">
+          <h4>4. Cuidados críticos na bancada</h4>
+          <p>Alimente <strong>SOMENTE em 3,3 V</strong>! Além disso, o pino <code>RST</code> está no <code>GPIO 2</code> (pino de boot do ESP32): se ocorrer falha no upload via USB, solte o fio do pino 2 durante a gravação.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const TAGS = [
+    { name: 'Estação 01 — Almoxarifado', bytes: ['A3','4F','19','8B'], color: '#38bdf8', lcd1: 'ESTACAO 01:CARGA', lcd2: 'Parando 5 seg...', action: 'Parar 5s para carregar lote de pecas', ok: true },
+    { name: 'Estação 02 — Montagem',     bytes: ['7C','21','E0','54'], color: '#22c55e', lcd1: 'ESTACAO 02:MONT.', lcd2: 'Descarregando...', action: 'Parar 5s na bancada de montagem', ok: true },
+    { name: 'Chaveiro — Retorno Base',   bytes: ['1F','90','B2','3D'], color: '#f59e0b', lcd1: 'COMANDO: BASE   ', lcd2: 'Retornando p/doc', action: 'Acionar rota de retorno a doca', ok: true },
+    { name: 'Tag Não Cadastrada',        bytes: ['DE','AD','BE','EF'], color: '#ef4444', lcd1: 'TAG DESCONHECIDA', lcd2: 'Acesso Negado!  ', action: 'UID nao cadastrado -> Ignorar/Alertar', ok: false }
+  ];
+
+  const CODE_TEXT = `/* =========================================================================
+ *  ESTUDO DE MÓDULO: LEITOR RFID RC522 (SPI — 13,56 MHz)
+ *  Placa: WeMos D1 R32 (ESP32) — Esquemático AGV 4WD - Chassi (Rev. 1.0)
+ *  Biblioteca: MFRC522 (instalar via Gerenciador de Bibliotecas da IDE)
+ *  ATENÇÃO: Alimentar o RC522 EXCLUSIVAMENTE em 3,3 V!
+ * ========================================================================= */
+
+#include <SPI.h>                  // Biblioteca nativa do barramento SPI
+#include <MFRC522.h>              // Biblioteca do leitor RFID RC522
+
+// 1) Definição dos pinos conforme o esquemático AGV 4WD (Rev. 1.0)
+#define PIN_SS   5                // SDA (ARD_10) -> Chip Select (SPI)
+#define PIN_RST  2                // RST (ARD_A0) -> Reset do módulo
+// Demais pinos SPI padrão do ESP32: SCK=18, MISO=19, MOSI=23
+
+// Cria o objeto 'rfid' informando os pinos SS e RST
+MFRC522 rfid(PIN_SS, PIN_RST);
+
+// UIDs cadastrados das estações da planta SELDI-2 (em hexadecimal)
+const String UID_ESTACAO_1 = "A3 4F 19 8B";
+const String UID_ESTACAO_2 = "7C 21 E0 54";
+
+void setup() {
+  Serial.begin(115200);           // Inicia Monitor Serial
+  SPI.begin(18, 19, 23, PIN_SS);  // Inicializa SPI (SCK, MISO, MOSI, SS)
+  rfid.PCD_Init();                // Inicializa o circuito leitor RC522
+
+  Serial.println("=== Leitor RFID RC522 Pronto! Aproxime uma Tag ===");
+}
+
+// Função auxiliar: converte os 4 bytes do UID em texto HEX (ex: "A3 4F 19 8B")
+String lerUIDComoTexto() {
+  String uidTexto = "";
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] < 0x10) uidTexto += "0"; // Zero à esquerda
+    uidTexto += String(rfid.uid.uidByte[i], HEX);
+    if (i < rfid.uid.size - 1) uidTexto += " ";
+  }
+  uidTexto.toUpperCase();         // Padroniza letras em MAIÚSCULO
+  return uidTexto;
+}
+
+void loop() {
+  // Passo 1: Verifica se há alguma tag nova próxima à antena (13,56 MHz)
+  if (!rfid.PICC_IsNewCardPresent()) {
+    return;                       // Nenhuma tag detectada -> sai do loop
+  }
+
+  // Passo 2: Tenta ler o número serial (UID) da tag detectada
+  if (!rfid.PICC_ReadCardSerial()) {
+    return;                       // Falha na leitura -> tenta novamente
+  }
+
+  // Passo 3: Converte o UID lido e exibe no Monitor Serial
+  String uidLido = lerUIDComoTexto();
+  Serial.print("Tag detectada! UID = ");
+  Serial.println(uidLido);
+
+  // Passo 4: Compara com as estações cadastradas do AGV 4WD
+  if (uidLido == UID_ESTACAO_1) {
+    Serial.println("-> ESTACAO 01 (Almoxarifado): Parar 5s para CARGA!");
+  }
+  else if (uidLido == UID_ESTACAO_2) {
+    Serial.println("-> ESTACAO 02 (Montagem): Parar 5s para DESCARGA!");
+  }
+  else {
+    Serial.println("-> Tag desconhecida / nao cadastrada.");
+  }
+
+  // Passo 5: Encerra a comunicação com a tag atual para evitar leituras repetidas
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+  delay(800);
+}`;
+
+  let activeTagIdx = -1;
+  let logs = ['Leitor RC522 inicializado (SPI: 18/19/23/5). Aguardando tag...'];
+
+  function renderCode() {
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    document.getElementById('studyCode').innerHTML = CODE_TEXT.split('\n').map(line => {
+      if (line.trim().startsWith('/*') || line.trim().startsWith('*')) return `<span class="cm">${esc(line)}</span>`;
+      const idx = line.indexOf('//');
+      let c = idx >= 0 ? line.slice(0, idx) : line;
+      let cm = idx >= 0 ? line.slice(idx) : '';
+      c = esc(c)
+        .replace(/\b(#include|#define|const|void|for|byte|if|else|return|String)\b/g, '<span class="kw">$1</span>')
+        .replace(/\b(Serial|SPI|MFRC522|rfid|lerUIDComoTexto|delay)\b/g, '<span class="fn">$1</span>')
+        .replace(/\b(0x[0-9A-Fa-f]+|\d+)\b/g, '<span class="num">$1</span>');
+      return c + (cm ? `<span class="cm">${esc(cm)}</span>` : '');
+    }).join('\n');
+  }
+
+  function renderRfidSvg(tag) {
+    const svg = document.getElementById('rfidSvg');
+    const col = tag ? tag.color : '#38bdf8';
+    const tagCard = tag ? `
+      <g transform="translate(195, 42)">
+        <rect x="0" y="0" width="136" height="84" rx="10" fill="#0f172a" stroke="${tag.color}" stroke-width="3"/>
+        <rect x="14" y="16" width="24" height="18" rx="3" fill="#eab308"/>
+        <text x="48" y="29" fill="#fff" font-size="11" font-weight="900">TAG MIFARE</text>
+        <text x="14" y="54" fill="${tag.color}" font-size="12.5" font-weight="900" font-family="Consolas">${tag.bytes.join(' ')}</text>
+        <text x="14" y="72" fill="#94a3b8" font-size="10">${tag.ok ? 'Cadastrada (SELDI-2)' : 'Nao cadastrada'}</text>
+      </g>
+      <line x1="188" y1="125" x2="150" y2="165" stroke="${tag.color}" stroke-width="3" stroke-dasharray="5 4"/>
+    ` : `
+      <text x="260" y="88" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700">Clique em uma Tag</text>
+      <text x="260" y="106" text-anchor="middle" fill="#64748b" font-size="12">ao lado para aproximar</text>
+    `;
+
+    svg.innerHTML = `
+      <!-- Placa Azul RFID-RC522 -->
+      <rect x="30" y="95" width="170" height="190" rx="12" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2.5"/>
+      <text x="115" y="118" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">RFID-RC522</text>
+
+      <!-- Antena Espiral 13,56 MHz -->
+      <rect x="52" y="130" width="126" height="92" rx="10" fill="none" stroke="#93c5fd" stroke-width="2.5"/>
+      <rect x="62" y="140" width="106" height="72" rx="8" fill="none" stroke="#93c5fd" stroke-width="2"/>
+      <rect x="72" y="150" width="86" height="52" rx="6" fill="none" stroke="#bfdbfe" stroke-width="1.5"/>
+
+      <!-- Ondas RF 13,56 MHz -->
+      <circle cx="115" cy="176" r="30" fill="none" stroke="${col}" stroke-width="2.5" class="rf-wave"/>
+      <circle cx="115" cy="176" r="14" fill="rgba(56,189,248,0.22)" stroke="${col}" stroke-width="2"/>
+      <text x="115" y="180" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">13.56MHz</text>
+
+      <!-- Chip MFRC522 e Pinos -->
+      <rect x="97" y="232" width="36" height="24" rx="3" fill="#0f172a" stroke="#cbd5e1"/>
+      <text x="115" y="274" text-anchor="middle" fill="#fde047" font-size="10.5" font-weight="800" font-family="Consolas">3.3V | RST | GND | MISO | MOSI | SCK | SDA</text>
+
+      ${tagCard}
+
+      <!-- Bloco WeMos D1 R32 -->
+      <rect x="225" y="190" width="115" height="95" rx="10" fill="#13203b" stroke="#475569" stroke-width="2"/>
+      <text x="282" y="216" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="900">WeMos D1 R32</text>
+      <text x="282" y="236" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="Consolas">Barramento SPI</text>
+      <text x="282" y="254" text-anchor="middle" fill="${tag ? '#4ade80' : '#64748b'}" font-size="11" font-weight="900">${tag ? '● DADOS RECEBIDOS' : '○ Aguardando...'}</text>
+      <line x1="200" y1="238" x2="225" y2="238" stroke="${tag ? '#22c55e' : '#475569'}" stroke-width="4"/>
+    `;
+  }
+
+  function scanTag(idx) {
+    activeTagIdx = idx;
+    const t = TAGS[idx];
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(`tag${i}`).classList.toggle('active', i === idx);
+      document.getElementById(`b${i}`).textContent = t.bytes[i];
+    }
+
+    document.getElementById('lcdScreen').textContent = `${t.lcd1}\n${t.lcd2}`;
+    document.getElementById('statusText').textContent = `TAG LIDA: ${t.bytes.join(' ')} — ${t.name.toUpperCase()}`;
+    const dot = document.getElementById('statusDot');
+    dot.style.background = t.color; dot.style.boxShadow = `0 0 12px ${t.color}`;
+
+    // Pisca linhas SPI
+    ['spiSS','spiSCK','spiMOSI','spiMISO'].forEach(id => {
+      const el = document.getElementById(id);
+      el.classList.add('active');
+      setTimeout(() => el.classList.remove('active'), 900);
+    });
+
+    logs.push(`[SPI] UID=${t.bytes.join(' ')} -> ${t.action}`);
+    if (logs.length > 8) logs.shift();
+    document.getElementById('serialLines').innerHTML = logs.map(l => `<div>&gt; ${l}</div>`).join('');
+
+    renderRfidSvg(t);
+  }
+
+  function switchScreen(n) {
+    document.getElementById('screen1').classList.toggle('active', n === 1);
+    document.getElementById('screen2').classList.toggle('active', n === 2);
+    document.getElementById('tab1').classList.toggle('active', n === 1);
+    document.getElementById('tab2').classList.toggle('active', n === 2);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  function copyCode(btn) {
+    navigator.clipboard.writeText(CODE_TEXT).then(() => {
+      const old = btn.innerText; btn.innerText = 'Copiado!';
+      setTimeout(() => btn.innerText = old, 1400);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      switchScreen(document.getElementById('screen1').classList.contains('active') ? 2 : 1);
+    }
+  });
+
+  renderCode();
+  renderRfidSvg(null);
+</script>
+</body>
+</html>

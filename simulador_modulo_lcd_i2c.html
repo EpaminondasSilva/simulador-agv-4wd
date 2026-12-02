@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Módulo LCD 16x2 I2C (PCF8574) — Estudo + Código Comentado | SENAI</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #101a30;
+      --panel-2: #162442;
+      --border: #2a3e66;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --senai-red: #e30613;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background: var(--bg); color: var(--text); overflow: hidden;
+    }
+
+    .app-shell { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+    header {
+      flex: 0 0 auto;
+      background: linear-gradient(90deg, #0c1426 0%, #172554 58%, #1e1b4b 100%);
+      border-bottom: 3px solid var(--senai-red);
+      padding: 8px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-senai {
+      background: var(--senai-red); color: #fff; font-size: 12px; font-weight: 800;
+      padding: 4px 9px; border-radius: 5px; letter-spacing: 0.7px; white-space: nowrap;
+    }
+    .brand-title { font-size: 16.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 9px;
+      background: rgba(7, 13, 26, 0.88); border: 2px solid var(--border);
+      padding: 6px 15px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap;
+    }
+    .status-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+    .nav-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .screen-tab, .fs-btn {
+      background: #13203b; color: #cbd5e1; border: 1.5px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .screen-tab:hover, .fs-btn:hover { border-color: var(--accent); color: #fff; }
+    .screen-tab.active { background: var(--accent); color: #061325; border-color: var(--accent); }
+
+    .screen { flex: 1 1 auto; min-height: 0; padding: 11px; display: none; }
+    .screen.active { display: grid; }
+
+    #screen1 { grid-template-columns: 335px 1.35fr 0.85fr; gap: 11px; }
+    #screen2 { grid-template-columns: 1.5fr 0.85fr; gap: 14px; }
+
+    .card {
+      background: var(--panel); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 11px; display: flex; flex-direction: column; min-height: 0;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+    }
+
+    .card-header {
+      flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--accent); border-bottom: 1.5px solid var(--border);
+      padding-bottom: 7px; margin-bottom: 9px;
+    }
+
+    .left-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; }
+    .sub-box { background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; }
+    .sub-title {
+      font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--accent); margin-bottom: 7px; display: flex; justify-content: space-between;
+    }
+
+    .input-group { margin-bottom: 7px; }
+    .input-group label { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 3px; }
+    .input-group input[type="text"] {
+      width: 100%; background: #070d1a; border: 1.5px solid #3b4f75; border-radius: 7px;
+      color: #fff; padding: 7px 9px; font-family: Consolas, monospace; font-size: 14px; font-weight: 700;
+    }
+    .input-group input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+
+    .opt-btn {
+      background: #0b1222; color: #cbd5e1; border: 1.5px solid #334155;
+      border-radius: 7px; padding: 7px 6px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .opt-btn:hover { border-color: var(--accent); }
+    .opt-btn.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
+
+    .slider-row {
+      background: #0b1222; border: 1px solid #334155; border-radius: 8px;
+      padding: 6px 9px; margin-top: 7px; font-size: 11.5px;
+    }
+    .slider-top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 2px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* ==================== LCD 16x2 GIGANTE PARA PROJETOR ==================== */
+    .lcd-stage {
+      flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center;
+      align-items: center; gap: 14px; background: #050a14;
+      border: 1.5px solid var(--border); border-radius: 10px; padding: 18px;
+    }
+
+    .pcb-board {
+      width: 100%; max-width: 680px;
+      background: #14532d; border: 3px solid #22c55e; border-radius: 14px;
+      padding: 18px 20px; box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+    }
+
+    .pcb-top-lbl {
+      display: flex; justify-content: space-between; font-family: Consolas, monospace;
+      font-size: 11.5px; font-weight: 800; color: #bbf7d0; margin-bottom: 10px;
+    }
+
+    .lcd-frame {
+      background: #0f172a; border: 5px solid #334155; border-radius: 10px;
+      padding: 14px;
+    }
+
+    .lcd-glass {
+      border-radius: 6px; padding: 14px 12px;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .lcd-glass.theme-blue {
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.45), 0 0 22px rgba(59,130,246,0.35);
+    }
+    .lcd-glass.theme-green {
+      background: linear-gradient(180deg, #84cc16 0%, #65a30d 100%);
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.35), 0 0 22px rgba(132,204,22,0.3);
+    }
+    .lcd-glass.backlight-off {
+      background: #1e293b !important;
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.6) !important;
+    }
+
+    .col-indices, .lcd-row {
+      display: grid; grid-template-columns: 36px repeat(16, 1fr); gap: 4px; align-items: center;
+    }
+
+    .col-indices { margin-bottom: 6px; }
+    .col-idx {
+      text-align: center; font-family: Consolas, monospace; font-size: 11px;
+      font-weight: 800; color: rgba(255,255,255,0.65);
+    }
+    .theme-green:not(.backlight-off) .col-idx { color: rgba(15,41,18,0.7); }
+
+    .lcd-row { margin-bottom: 6px; }
+    .lcd-row:last-child { margin-bottom: 0; }
+
+    .row-idx {
+      font-family: Consolas, monospace; font-size: 11px; font-weight: 900;
+      color: #fde047; text-align: right; padding-right: 5px;
+    }
+    .theme-green:not(.backlight-off) .row-idx { color: #0f2912; }
+
+    .lcd-cell {
+      aspect-ratio: 0.68;
+      background: rgba(0, 0, 0, 0.16);
+      border-radius: 3px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: clamp(16px, 2.2vw, 28px);
+      font-weight: 900;
+      color: #eff6ff;
+      text-shadow: 0 0 8px rgba(219, 234, 254, 0.65);
+    }
+    .theme-green:not(.backlight-off) .lcd-cell {
+      color: #0f2912;
+      text-shadow: none;
+      background: rgba(15, 41, 18, 0.12);
+    }
+    .backlight-off .lcd-cell { color: rgba(148, 163, 184, 0.35); text-shadow: none; }
+
+    .diag-banner {
+      width: 100%; max-width: 680px;
+      background: #0b1222; border: 1.5px solid var(--border); border-radius: 9px;
+      padding: 10px 14px; font-size: 13px; line-height: 1.45; color: #cbd5e1;
+    }
+
+    /* Direita: Pinagem + Comando I2C ao Vivo */
+    .pin-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+    .pin-table th, .pin-table td { border: 1px solid var(--border); padding: 6px 7px; text-align: left; }
+    .pin-table th { background: #172554; color: #fff; font-size: 11px; }
+
+    pre.mini-code {
+      flex: 1 1 auto; margin: 0; background: #050a14; border: 1.5px solid var(--border);
+      border-radius: 9px; padding: 11px 12px; font-family: Consolas, monospace;
+      font-size: 12.5px; line-height: 1.55; color: #e2e8f0; overflow: auto; white-space: pre;
+    }
+
+    /* Tela 2 */
+    .mini-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.active { background: rgba(56,189,248,0.24); border-color: var(--accent); color: #fff; }
+
+    pre.code-study {
+      flex: 1 1 auto; margin: 0; background: #050a14;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 15px 18px; font-family: Consolas, monospace;
+      font-size: 13.8px; line-height: 1.56; color: #e2e8f0;
+      overflow: auto; white-space: pre;
+    }
+    .cm { color: #6ee7b7; }
+    .kw { color: #c084fc; font-weight: 700; }
+    .fn { color: #38bdf8; font-weight: 700; }
+    .num { color: #fbbf24; font-weight: 700; }
+
+    .study-notes { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+    .note-card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent); border-radius: 8px; padding: 11px 13px;
+    }
+    .note-card h4 { margin: 0 0 5px 0; color: var(--accent); font-size: 14px; }
+    .note-card p { margin: 0; color: #cbd5e1; }
+    .note-card.warn { border-left-color: var(--amber); }
+    .note-card.warn h4 { color: #fde68a; }
+
+    .portal-link {
+      background: #1e293b; color: #f1f5f9; border: 1.5px solid #475569;
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .portal-link:hover { border-color: var(--accent); color: #fff; }
+
+    @media (max-width: 1100px) {
+      html, body { overflow-x: hidden; overflow-y: auto; height: auto; -webkit-overflow-scrolling: touch; }
+      .app-shell { height: auto; min-height: 100vh; width: 100%; }
+      header { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+      .brand-group { width: 100%; justify-content: space-between; }
+      .brand-title { font-size: 14px; }
+      .status-pill { width: 100%; justify-content: center; white-space: normal; text-align: center; font-size: 12.5px; padding: 6px 10px; }
+      .nav-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .screen-tab { justify-content: center; padding: 9px 8px; font-size: 12.5px; }
+      .fs-btn { display: none; }
+      .screen { padding: 10px; }
+      #screen1, #screen2 { grid-template-columns: 1fr; gap: 12px; }
+      #screen1 > .card:nth-child(2) { order: -1; }
+      .left-col { overflow-y: visible; }
+      pre.code-study { font-size: 12px; padding: 12px; }
+    }
+
+    @media (max-width: 640px) {
+      .lcd-stage { padding: 10px; }
+      .pcb-board { padding: 10px; }
+      .pcb-top-lbl { flex-direction: column; gap: 2px; font-size: 10px; }
+      .lcd-frame { padding: 8px; border-width: 3px; }
+      .lcd-glass { padding: 8px 6px; }
+      .col-indices, .lcd-row { grid-template-columns: 20px repeat(16, 1fr); gap: 2px; }
+      .col-idx, .row-idx { font-size: 8.5px; padding-right: 2px; }
+      .lcd-cell { font-size: clamp(11px, 3.6vw, 18px); }
+      .opt-btn { min-height: 42px; }
+      .input-group input[type="text"] { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand-group">
+      <a class="portal-link" href="./index.html">← Portal</a>
+      <span class="badge-senai">SENAI • CAI</span>
+      <span class="brand-title">Módulo Display LCD 16x2 com Adaptador I2C (PCF8574)</span>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">BARRAMENTO I2C OK — ENDEREÇO 0x27</span>
+    </div>
+    <div class="nav-actions">
+      <button class="screen-tab active" id="tab1" onclick="switchScreen(1)">🖥️ Tela 1: Simulador (16:9)</button>
+      <button class="screen-tab" id="tab2" onclick="switchScreen(2)">📖 Tela 2: Código Comentado</button>
+      <button class="fs-btn" id="btnFs" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+    </div>
+  </header>
+
+  <!-- ==================== TELA 1 ==================== -->
+  <main id="screen1" class="screen active">
+    <div class="left-col">
+      <div class="sub-box">
+        <div class="sub-title"><span>Texto Exibido no LCD (16 colunas × 2 linhas)</span><span>Ao Vivo</span></div>
+        <div class="input-group">
+          <label><span>Linha 0 — <code>setCursor(col, 0)</code></span><span id="cnt0">15/16</span></label>
+          <input type="text" id="inL0" maxlength="16" value="SENAI - AGV 4WD" oninput="renderLCD()">
+        </div>
+        <div class="input-group">
+          <label><span>Linha 1 — <code>setCursor(col, 1)</code></span><span id="cnt1">15/16</span></label>
+          <input type="text" id="inL1" maxlength="16" value="Seguindo Linha!" oninput="renderLCD()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Coluna Inicial (<code>setCursor</code>)</span>
+            <span style="color:var(--accent); font-family:Consolas;" id="lblCol">Coluna 0</span>
+          </div>
+          <input type="range" id="sldCol" min="0" max="8" value="0" oninput="renderLCD()">
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title"><span>Mensagens Prontas do AGV 4WD</span><span>Presets</span></div>
+        <div class="row-2" style="margin-bottom:6px;">
+          <button class="opt-btn" onclick="setMsg('SENAI - AGV 4WD','Iniciando...')">🚀 Início</button>
+          <button class="opt-btn" onclick="setMsg('AGV 4WD - ATIVO','Seguindo Linha..')">🛣️ Linha</button>
+          <button class="opt-btn" onclick="setMsg('OBSTACULO: 15cm','Parando Motores!')">⚠️ Obstáculo</button>
+          <button class="opt-btn" onclick="setMsg('RFID: ESTACAO 01','Carga de Pecas')">📡 RFID #1</button>
+        </div>
+      </div>
+
+      <div class="sub-box" style="flex:1 1 auto;">
+        <div class="sub-title"><span>Ajustes Físicos do Módulo I2C</span><span>Bancada</span></div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Endereço configurado no código (módulo físico = 0x27):</div>
+        <div class="row-3" style="margin-bottom:8px;">
+          <button class="opt-btn active" id="addr27" onclick="setAddr('0x27')">0x27 (OK)</button>
+          <button class="opt-btn" id="addr3F" onclick="setAddr('0x3F')">0x3F (Erro)</button>
+          <button class="opt-btn" id="addr20" onclick="setAddr('0x20')">0x20 (Erro)</button>
+        </div>
+        <div class="row-2">
+          <button class="opt-btn active" id="btnBl" onclick="toggleBacklight()">💡 Backlight: ON</button>
+          <button class="opt-btn" id="btnTheme" onclick="toggleTheme()">🎨 Cor: Azul</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>Trimpot de Contraste (Azul)</span>
+            <span style="color:var(--amber); font-family:Consolas;" id="lblContrast">60% (Ideal)</span>
+          </div>
+          <input type="range" id="sldContrast" min="0" max="100" value="60" oninput="renderLCD()">
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTRO: LCD 16x2 INTERATIVO COM COORDENADAS -->
+    <div class="card">
+      <div class="card-header">
+        <span>Matriz de Caracteres 16×2 — Coordenadas <code>setCursor(coluna, linha)</code></span>
+        <span style="color:var(--green); font-size:11.5px;">Apenas 2 fios de dados!</span>
+      </div>
+      <div class="lcd-stage">
+        <div class="pcb-board">
+          <div class="pcb-top-lbl">
+            <span>LCD 1602A + ADAPTADOR I2C (PCF8574)</span>
+            <span>VCC=5V • GND • SDA=G21 • SCL=G22</span>
+          </div>
+          <div class="lcd-frame">
+            <div class="lcd-glass theme-blue" id="lcdGlass">
+              <div class="col-indices" id="colIndices"></div>
+              <div class="lcd-row" id="lcdRow0"></div>
+              <div class="lcd-row" id="lcdRow1"></div>
+            </div>
+          </div>
+        </div>
+        <div class="diag-banner" id="diagBanner"></div>
+      </div>
+    </div>
+
+    <!-- DIREITA: PINAGEM I2C + TRECHO AO VIVO -->
+    <div class="card">
+      <div class="card-header"><span>Pinagem I2C (AGV 4WD) &amp; Comandos</span><span>Wire.h</span></div>
+      <table class="pin-table">
+        <thead><tr><th>LCD I2C</th><th>WeMos D1 R32</th><th>Função</th></tr></thead>
+        <tbody>
+          <tr><td><strong>GND</strong></td><td>GND</td><td>Referência 0 V</td></tr>
+          <tr><td><strong>VCC</strong></td><td>5 V</td><td>Alimentação + LED</td></tr>
+          <tr><td><strong>SDA</strong></td><td><strong>GPIO 21</strong></td><td>Dados I2C</td></tr>
+          <tr><td><strong>SCL</strong></td><td><strong>GPIO 22</strong></td><td>Clock I2C</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:11.5px; font-weight:800; color:var(--accent); margin-bottom:6px; text-transform:uppercase;">Comandos gerados para a tela atual:</div>
+      <pre class="mini-code" id="miniCode"></pre>
+    </div>
+  </main>
+
+  <!-- ==================== TELA 2: CÓDIGO COMENTADO ==================== -->
+  <section id="screen2" class="screen">
+    <div class="card">
+      <div class="card-header">
+        <span>Código Comentado Passo a Passo — LCD 16x2 I2C (WeMos D1 R32)</span>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="copyCode(this)">Copiar Código</button>
+          <button class="mini-btn active" onclick="switchScreen(1)">Voltar ao Simulador</button>
+        </div>
+      </div>
+      <pre class="code-study" id="studyCode"></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Guia de Estudo para os Alunos (CAI)</span><span>Solução de Problemas</span></div>
+      <div class="study-notes">
+        <div class="note-card">
+          <h4>1. Por que usar o adaptador I2C?</h4>
+          <p>Um LCD 16x2 comum consome <strong>6 a 10 pinos</strong> do microcontrolador. Com o conversor I2C (chip <code>PCF8574</code>), usamos apenas <strong>2 pinos (SDA=21 e SCL=22)</strong>, economizando pinos para sensores e Ponte H!</p>
+        </div>
+        <div class="note-card">
+          <h4>2. Como funciona <code>lcd.setCursor(coluna, linha)</code>?</h4>
+          <p>A contagem começa em <strong>zero</strong>: as colunas vão de <code>0</code> a <code>15</code> e as linhas são <code>0</code> (superior) e <code>1</code> (inferior). Ex.: <code>lcd.setCursor(0, 1)</code> escreve no início da linha de baixo.</p>
+        </div>
+        <div class="note-card warn">
+          <h4>3. Tela acesa, mas sem texto ou só quadradinhos?</h4>
+          <p><strong>Causa 1:</strong> Gire o <strong>trimpot azul</strong> atrás do módulo I2C com chave Philips pequena até os caracteres ficarem nítidos.<br><strong>Causa 2:</strong> Endereço I2C errado no código — tente trocar <code>0x27</code> por <code>0x3F</code>!</p>
+        </div>
+        <div class="note-card">
+          <h4>4. Dica de programação no AGV</h4>
+          <p>Evite chamar <code>lcd.clear()</code> em toda volta do <code>loop()</code>, pois isso faz a tela piscar e deixa o seguidor de linha lento. Só atualize o LCD quando o estado ou texto realmente mudar!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const state = {
+    addr: '0x27',
+    backlight: true,
+    theme: 'blue'
+  };
+
+  const CODE_TEXT = `/* =========================================================================
+ *  ESTUDO DE MÓDULO: DISPLAY LCD 16x2 COM ADAPTADOR I2C (PCF8574)
+ *  Placa: WeMos D1 R32 (ESP32) — Esquemático AGV 4WD - Chassi (Rev. 1.0)
+ *  Biblioteca: LiquidCrystal_I2C (instalar via Gerenciador de Bibliotecas)
+ * ========================================================================= */
+
+#include <Wire.h>                 // Biblioteca nativa do protocolo I2C
+#include <LiquidCrystal_I2C.h>    // Biblioteca para controle do LCD via I2C
+
+// 1) Configuração do objeto LCD: (endereço I2C, colunas, linhas)
+// Os endereços mais comuns no mercado são 0x27 e 0x3F
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+int contador = 0;
+
+void setup() {
+  Serial.begin(115200);
+
+  // Passo A: Inicia o barramento I2C nos pinos do esquemático AGV 4WD
+  // SDA = GPIO 21  |  SCL = GPIO 22
+  Wire.begin(21, 22);
+
+  // Passo B: Inicializa o display LCD e liga a luz de fundo (backlight)
+  lcd.init();
+  lcd.backlight();
+
+  // Passo C: Escreve mensagem fixa de boas-vindas
+  lcd.clear();                    // Apaga qualquer caractere antigo
+  lcd.setCursor(0, 0);            // Coluna 0, Linha 0 (topo esquerdo)
+  lcd.print("SENAI - AGV 4WD");
+
+  lcd.setCursor(0, 1);            // Coluna 0, Linha 1 (linha inferior)
+  lcd.print("Display I2C OK!");
+
+  delay(2000);                    // Mantém a mensagem por 2 segundos
+  lcd.clear();
+}
+
+void loop() {
+  // Atualiza a linha superior (estática)
+  lcd.setCursor(0, 0);
+  lcd.print("AGV 4WD - STATUS");
+
+  // Atualiza apenas a linha inferior SEM usar lcd.clear() (evita piscar!)
+  lcd.setCursor(0, 1);
+  lcd.print("Ciclo: ");
+  lcd.print(contador);
+  lcd.print("      ");            // Espaços extras apagam sobras de números
+
+  contador++;
+  delay(1000);                    // Atualiza a cada 1 segundo
+}`;
+
+  function renderStudyCode() {
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    document.getElementById('studyCode').innerHTML = CODE_TEXT.split('\n').map(line => {
+      if (line.trim().startsWith('/*') || line.trim().startsWith('*')) return `<span class="cm">${esc(line)}</span>`;
+      const idx = line.indexOf('//');
+      let c = idx >= 0 ? line.slice(0, idx) : line;
+      let cm = idx >= 0 ? line.slice(idx) : '';
+      c = esc(c)
+        .replace(/\b(#include|int|void)\b/g, '<span class="kw">$1</span>')
+        .replace(/\b(Serial|Wire|LiquidCrystal_I2C|lcd|delay)\b/g, '<span class="fn">$1</span>')
+        .replace(/\b(0x[0-9A-Fa-f]+|\d+)\b/g, '<span class="num">$1</span>');
+      return c + (cm ? `<span class="cm">${esc(cm)}</span>` : '');
+    }).join('\n');
+  }
+
+  function buildGridHeaders() {
+    let html = `<div class="col-idx">L\\C</div>`;
+    for (let c = 0; c < 16; c++) html += `<div class="col-idx">${c}</div>`;
+    document.getElementById('colIndices').innerHTML = html;
+  }
+
+  function renderLCD() {
+    const t0 = document.getElementById('inL0').value;
+    const t1 = document.getElementById('inL1').value;
+    const colStart = Number(document.getElementById('sldCol').value);
+    const contrast = Number(document.getElementById('sldContrast').value);
+
+    document.getElementById('cnt0').textContent = `${t0.length}/16`;
+    document.getElementById('cnt1').textContent = `${t1.length}/16`;
+    document.getElementById('lblCol').textContent = `Coluna ${colStart}`;
+
+    const cLbl = contrast < 20 ? `${contrast}% (Muito baixo!)` : (contrast > 85 ? `${contrast}% (Saturado!)` : `${contrast}% (Ideal)`);
+    document.getElementById('lblContrast').textContent = cLbl;
+
+    const glass = document.getElementById('lcdGlass');
+    glass.className = `lcd-glass theme-${state.theme}` + (state.backlight ? '' : ' backlight-off');
+
+    const addrOk = state.addr === '0x27';
+    let diag = '';
+    if (!addrOk) {
+      diag = `<strong style="color:#fca5a5;">⚠️ Falha de Comunicação I2C:</strong> O módulo físico responde no endereço <code>0x27</code>, mas o código está tentando falar com <code>${state.addr}</code>. Resultado típico na bancada: display acende com 16 blocos na linha 0 e nenhum texto aparece!`;
+    } else if (contrast < 20) {
+      diag = `<strong style="color:#fde68a;">⚠️ Contraste Muito Baixo (${contrast}%):</strong> O LCD recebeu o texto via I2C, mas os pixels ficam invisíveis. Gire o trimpot azul atrás do módulo para aumentar o contraste!`;
+    } else if (contrast > 85) {
+      diag = `<strong style="color:#fde68a;">⚠️ Contraste Saturado (${contrast}%):</strong> Todos os pixels acendem juntos formando blocos sólidos. Reduza o trimpot azul para ~55–65% até as letras aparecerem nitidamente.`;
+    } else if (!state.backlight) {
+      diag = `<strong>Backlight Desligado:</strong> O comando <code>lcd.noBacklight()</code> apaga o LED traseiro, economizando bateria, mas os caracteres continuam escritos no cristal líquido.`;
+    } else {
+      diag = `<strong style="color:#4ade80;">✅ Operação Normal (Endereço 0x27):</strong> Texto escrito a partir da coluna <code>${colStart}</code> nas linhas <code>0</code> e <code>1</code> com contraste ideal.`;
+    }
+    document.getElementById('diagBanner').innerHTML = diag;
+
+    const dot = document.getElementById('statusDot');
+    dot.style.background = addrOk ? '#22c55e' : '#ef4444';
+    dot.style.boxShadow = `0 0 12px ${addrOk ? '#22c55e' : '#ef4444'}`;
+    document.getElementById('statusText').textContent = addrOk
+      ? `BARRAMENTO I2C OK — ENDEREÇO ${state.addr}`
+      : `SEM RESPOSTA I2C NO ENDEREÇO ${state.addr} (MÓDULO É 0x27)`;
+
+    function fillRow(rowIdx, text) {
+      let html = `<div class="row-idx">L${rowIdx}</div>`;
+      for (let c = 0; c < 16; c++) {
+        let ch = ' ';
+        let opacity = 1;
+        if (!addrOk) {
+          ch = rowIdx === 0 ? '█' : ' ';
+          opacity = 0.75;
+        } else if (contrast > 85) {
+          ch = '█';
+          opacity = 0.85;
+        } else {
+          const idx = c - colStart;
+          if (idx >= 0 && idx < text.length) ch = text[idx];
+          if (contrast < 20) opacity = contrast / 35;
+        }
+        const safe = ch === '<' ? '&lt;' : (ch === '>' ? '&gt;' : (ch === '&' ? '&amp;' : ch));
+        html += `<div class="lcd-cell" style="opacity:${opacity}">${safe}</div>`;
+      }
+      document.getElementById(`lcdRow${rowIdx}`).innerHTML = html;
+    }
+
+    fillRow(0, t0);
+    fillRow(1, t1);
+
+    document.getElementById('miniCode').textContent =
+`LiquidCrystal_I2C lcd(${state.addr}, 16, 2);
+
+Wire.begin(21, 22);
+lcd.init();
+${state.backlight ? 'lcd.backlight();' : 'lcd.noBacklight();'}
+
+lcd.clear();
+lcd.setCursor(${colStart}, 0);
+lcd.print("${t0}");
+
+lcd.setCursor(${colStart}, 1);
+lcd.print("${t1}");`;
+  }
+
+  function setMsg(l0, l1) {
+    document.getElementById('inL0').value = l0;
+    document.getElementById('inL1').value = l1;
+    document.getElementById('sldCol').value = 0;
+    renderLCD();
+  }
+
+  function setAddr(a) {
+    state.addr = a;
+    document.getElementById('addr27').classList.toggle('active', a === '0x27');
+    document.getElementById('addr3F').classList.toggle('active', a === '0x3F');
+    document.getElementById('addr20').classList.toggle('active', a === '0x20');
+    renderLCD();
+  }
+
+  function toggleBacklight() {
+    state.backlight = !state.backlight;
+    const b = document.getElementById('btnBl');
+    b.textContent = state.backlight ? '💡 Backlight: ON' : '🌑 Backlight: OFF';
+    b.classList.toggle('active', state.backlight);
+    renderLCD();
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === 'blue' ? 'green' : 'blue';
+    document.getElementById('btnTheme').textContent = state.theme === 'blue' ? '🎨 Cor: Azul' : '🎨 Cor: Verde';
+    renderLCD();
+  }
+
+  function switchScreen(n) {
+    document.getElementById('screen1').classList.toggle('active', n === 1);
+    document.getElementById('screen2').classList.toggle('active', n === 2);
+    document.getElementById('tab1').classList.toggle('active', n === 1);
+    document.getElementById('tab2').classList.toggle('active', n === 2);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  function copyCode(btn) {
+    navigator.clipboard.writeText(CODE_TEXT).then(() => {
+      const old = btn.innerText; btn.innerText = 'Copiado!';
+      setTimeout(() => btn.innerText = old, 1400);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      switchScreen(document.getElementById('screen1').classList.contains('active') ? 2 : 1);
+    }
+  });
+
+  buildGridHeaders();
+  renderStudyCode();
+  renderLCD();
+</script>
+</body>
+</html>

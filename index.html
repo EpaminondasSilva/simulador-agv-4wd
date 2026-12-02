@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simuladores AGV 4WD — SENAI CAI | Eletrônica Digital</title>
+  <title>Portal de Simuladores AGV 4WD — SENAI CAI | Eletrônica Digital</title>
   <style>
     :root {
       --bg: #070d1a;
@@ -15,6 +15,8 @@
       --accent: #38bdf8;
       --green: #22c55e;
       --amber: #f59e0b;
+      --purple: #c084fc;
+      --danger: #ef4444;
       --senai-red: #e30613;
     }
 
@@ -31,7 +33,7 @@
     }
 
     header {
-      background: rgba(12, 20, 38, 0.92);
+      background: rgba(12, 20, 38, 0.94);
       border-bottom: 3px solid var(--senai-red);
       padding: 18px 24px;
       text-align: center;
@@ -52,46 +54,74 @@
 
     header h1 {
       margin: 0;
-      font-size: clamp(22px, 3vw, 32px);
+      font-size: clamp(22px, 3vw, 31px);
       font-weight: 800;
     }
 
     header p {
       margin: 6px 0 0 0;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14.5px;
     }
 
     main {
       flex: 1 1 auto;
-      max-width: 1240px;
+      max-width: 1260px;
       width: 100%;
       margin: 0 auto;
-      padding: 32px 20px;
+      padding: 26px 20px 36px 20px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 24px;
+      gap: 28px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-left: 5px solid var(--senai-red);
+      padding-left: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 19px;
+      color: #fff;
+    }
+
+    .section-title span {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
     }
 
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 18px;
+    }
+
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
       gap: 20px;
     }
 
     .sim-card {
       background: var(--panel);
       border: 1.5px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
+      border-radius: 15px;
+      padding: 20px;
       text-decoration: none;
       color: inherit;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      gap: 12px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.34);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
     }
 
     .sim-card:hover {
@@ -104,77 +134,80 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .icon-box {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 26px;
+      font-size: 23px;
       background: rgba(56, 189, 248, 0.14);
       border: 1.5px solid rgba(56, 189, 248, 0.4);
     }
 
     .pill {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
 
-    .pill-mecanum { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid #22c55e; }
-    .pill-ponteh  { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid #f59e0b; }
-    .pill-linha   { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid #c084fc; }
-    .pill-rfid    { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid #38bdf8; }
+    .pill-blue   { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid #38bdf8; }
+    .pill-green  { background: rgba(34, 197, 94, 0.18);  color: #86efac; border: 1px solid #22c55e; }
+    .pill-amber  { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid #f59e0b; }
+    .pill-purple { background: rgba(192, 132, 252, 0.18);color: #e9d5ff; border: 1px solid #c084fc; }
+    .pill-red    { background: rgba(239, 68, 68, 0.18);  color: #fecaca; border: 1px solid #ef4444; }
 
-    .sim-card h2 {
+    .sim-card h3 {
       margin: 0;
-      font-size: 21px;
+      font-size: 18.5px;
       color: #fff;
     }
 
     .sim-card p {
       margin: 0;
       color: #cbd5e1;
-      font-size: 14.5px;
-      line-height: 1.55;
+      font-size: 13.8px;
+      line-height: 1.5;
       flex: 1 1 auto;
     }
 
-    .features {
-      margin: 0;
-      padding-left: 18px;
-      color: var(--muted);
-      font-size: 13.5px;
-      line-height: 1.6;
+    .pin-note {
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      color: #93c5fd;
+      background: rgba(7, 13, 26, 0.72);
+      border: 1px solid rgba(42, 62, 102, 0.8);
+      padding: 5px 8px;
+      border-radius: 6px;
     }
 
     .cta {
-      margin-top: 6px;
+      margin-top: 4px;
       background: var(--accent);
       color: #061325;
       font-weight: 800;
-      font-size: 14.5px;
+      font-size: 13.5px;
       text-align: center;
-      padding: 11px 16px;
-      border-radius: 10px;
+      padding: 10px 14px;
+      border-radius: 9px;
       transition: background 0.15s;
     }
 
     .sim-card:hover .cta { background: #7dd3fc; }
 
     .info-bar {
-      background: rgba(16, 26, 48, 0.85);
+      background: rgba(16, 26, 48, 0.88);
       border: 1px solid var(--border);
       border-left: 4px solid var(--accent);
       border-radius: 10px;
-      padding: 14px 18px;
+      padding: 13px 16px;
       font-size: 13.5px;
       color: #cbd5e1;
       line-height: 1.5;
@@ -193,84 +226,122 @@
 
   <header>
     <div class="badge">SENAI-SP • CAI • MSEP</div>
-    <h1>Simuladores Interativos — Projeto AGV 4WD</h1>
-    <p>Ambiente virtual de apoio para estudo da Ponte H L298N, controle de trajetórias e cinemática com rodas Mecanum</p>
+    <h1>Portal de Simuladores — Projeto AGV 4WD</h1>
+    <p>Simuladores interativos por módulo (com tela de código comentado para estudo) e simuladores completos do carrinho</p>
   </header>
 
   <main>
-    <div class="cards">
-      <!-- CARD 0: PROJETO 4WD — SEGUIDOR DE LINHA + RFID -->
-      <a class="sim-card" href="./simulador_seguidor_linha_rfid.html">
-        <div class="card-top">
-          <div class="icon-box">📡</div>
-          <span class="pill pill-rfid">Projeto 4WD • Completo</span>
-        </div>
-        <h2>Simulador Seguidor de Linha + RFID</h2>
-        <p>Simulador completo do <strong>Projeto 4WD (WeMos D1 R32)</strong> integrando seguidor de linha <strong>TCRT5000</strong>, leitor <strong>RFID</strong>, <strong>HC-SR04</strong>, display <strong>LCD 16x2 I2C</strong> e monitor de pinos.</p>
-        <ul class="features">
-          <li>Simulação completa de pista com estações RFID e display LCD 16x2 realista;</li>
-          <li>Monitor de pinos do WeMos D1 R32 em tempo real;</li>
-          <li>Modo Projetor e Modo Foco prontos para sala de aula.</li>
-        </ul>
-        <div class="cta">Abrir Simulador Completo (4WD + RFID) →</div>
-      </a>
+    <!-- ==================== SEÇÃO 1: MÓDULOS INDIVIDUAIS ==================== -->
+    <section>
+      <div class="section-title">
+        <h2>1. Simuladores por Módulo (Estudo Individual + Código Comentado)</h2>
+        <span>Pressione Tab dentro de cada simulador para abrir o Código Comentado / Tabela</span>
+      </div>
 
-      <!-- CARD 1: SEGUIDOR DE LINHA TCRT5000 -->
-      <a class="sim-card" href="./simulador_seguidor_linha_tcrt5000.html">
-        <div class="card-top">
-          <div class="icon-box">🛣️</div>
-          <span class="pill pill-linha">TCRT5000 • 5 Canais</span>
-        </div>
-        <h2>Simulador Seguidor de Linha</h2>
-        <p>Explore o funcionamento óptico dos 5 sensores infravermelhos <strong>TCRT5000</strong> (reflexão no branco vs. absorção no preto) e a lógica de correção PWM na pista.</p>
-        <ul class="features">
-          <li>3 pistas selecionáveis: Oval, Curvas em "S" e Circuito em "8" com cruzamento;</li>
-          <li>Modo Bancada para clicar em O1–O5 (G4, G35, G34, G36, G39) e testar a resposta;</li>
-          <li>Diagrama óptico IR animado, barras PWM, Tabela Verdade e código ESP32 (Tela 2).</li>
-        </ul>
-        <div class="cta">Abrir Simulador Seguidor de Linha →</div>
-      </a>
+      <div class="cards">
+        <!-- MÓDULO 1: PONTE H L298N -->
+        <a class="sim-card" href="./simulador_ponte_h_agv_4wd.html">
+          <div class="card-top">
+            <div class="icon-box">⚡</div>
+            <span class="pill pill-amber">Atuadores • L298N</span>
+          </div>
+          <h3>Ponte H Dual (L298N)</h3>
+          <p>Visualize os transistores internos (Q1–Q8), fluxo de corrente (+12V → GND), controle PWM e combinações de curvas, giros e freio elétrico.</p>
+          <div class="pin-note">Esq: G26/25/27 | Dir: G13/14/12</div>
+          <div class="cta">Abrir Simulador + Código →</div>
+        </a>
 
-      <!-- CARD 2: MECANUM -->
-      <a class="sim-card" href="./simulador_mecanum_agv_4wd.html">
-        <div class="card-top">
-          <div class="icon-box">🤖</div>
-          <span class="pill pill-mecanum">2x Ponte H • 4 Canais</span>
-        </div>
-        <h2>Simulador AGV 4WD Mecanum</h2>
-        <p>Visualize o carrinho seguindo linha com 5 sensores <strong>TCRT5000</strong> e desviando lateralmente de obstáculos com <strong>HC-SR04</strong> e <strong>rodas Mecanum</strong>.</p>
-        <ul class="features">
-          <li>Modo Automático (Seguidor + Desvio Lateral) com obstáculo arrastável;</li>
-          <li>Modo Manual omnidirecional + teste individual das 4 rodas (FL, FR, RL, RR);</li>
-          <li>Vetores a 45° em "X", Display LCD 16x2 I2C e código ESP32 ao vivo (Tela 2).</li>
-        </ul>
-        <div class="cta">Abrir Simulador Mecanum →</div>
-      </a>
+        <!-- MÓDULO 2: TCRT5000 5 CANAIS -->
+        <a class="sim-card" href="./simulador_seguidor_linha_tcrt5000.html">
+          <div class="card-top">
+            <div class="icon-box">🛣️</div>
+            <span class="pill pill-purple">Óptico • 5 Canais</span>
+          </div>
+          <h3>Sensor de Linha TCRT5000</h3>
+          <p>Entenda a reflexão infravermelha (branco) vs. absorção (preto), teste os 5 sensores na bancada manual e explore 3 pistas com controle PWM.</p>
+          <div class="pin-note">O1..O5: GPIO 4, 35, 34, 36, 39</div>
+          <div class="cta">Abrir Simulador + Código →</div>
+        </a>
 
-      <!-- CARD 2: PONTE H DUAL -->
-      <a class="sim-card" href="./simulador_ponte_h_agv_4wd.html">
-        <div class="card-top">
-          <div class="icon-box">⚡</div>
-          <span class="pill pill-ponteh">1x Ponte H • 2 Canais</span>
-        </div>
-        <h2>Simulador Ponte H Dual (L298N)</h2>
-        <p>Entenda como os transistores internos (<strong>Q1–Q8</strong>) invertem a polaridade nos canais <strong>Esquerdo</strong> e <strong>Direito</strong> para criar curvas, giros e freio elétrico.</p>
-        <ul class="features">
-          <li>Controle direto de N1, N2, N3, N4 e PWM (NA/NB) do WeMos D1 R32;</li>
-          <li>Fluxo de corrente animado (+12V → GND) e pista 2D com rastro;</li>
-          <li>Tabela Verdade clicável e código ESP32 em tempo real (Tela 2).</li>
-        </ul>
-        <div class="cta">Abrir Simulador Ponte H Dual →</div>
-      </a>
-    </div>
+        <!-- MÓDULO 3: HC-SR04 -->
+        <a class="sim-card" href="./simulador_modulo_hcsr04.html">
+          <div class="card-top">
+            <div class="icon-box">📏</div>
+            <span class="pill pill-blue">Ultrassônico • 40 kHz</span>
+          </div>
+          <h3>Sensor Ultrassônico HC-SR04</h3>
+          <p>Arraste o obstáculo na régua, veja as ondas de ida/volta, o osciloscópio dos pulsos TRIG/ECHO, o cálculo em µs e o código comentado.</p>
+          <div class="pin-note">TRIG: GPIO 16 | ECO: GPIO 17</div>
+          <div class="cta">Abrir Simulador + Código →</div>
+        </a>
+
+        <!-- MÓDULO 4: RFID RC522 -->
+        <a class="sim-card" href="./simulador_modulo_rfid_rc522.html">
+          <div class="card-top">
+            <div class="icon-box">🪪</div>
+            <span class="pill pill-red">SPI • 3,3 V Exclusivo</span>
+          </div>
+          <h3>Leitor RFID RC522 (13,56 MHz)</h3>
+          <p>Aproxime tags das estações SELDI-2, observe a indução RF, o barramento SPI, a decodificação dos 4 bytes UID e o código comentado com MFRC522.</p>
+          <div class="pin-note">SS:5 | SCK:18 | MISO:19 | MOSI:23 | RST:2</div>
+          <div class="cta">Abrir Simulador + Código →</div>
+        </a>
+
+        <!-- MÓDULO 5: LCD 16x2 I2C -->
+        <a class="sim-card" href="./simulador_modulo_lcd_i2c.html">
+          <div class="card-top">
+            <div class="icon-box">📟</div>
+            <span class="pill pill-green">Display • I2C</span>
+          </div>
+          <h3>Display LCD 16x2 I2C</h3>
+          <p>Digite textos, teste <code>setCursor(col, lin)</code>, ligue/desligue o backlight, simule erro de endereço (0x27/0x3F) e ajuste o trimpot de contraste.</p>
+          <div class="pin-note">SDA: GPIO 21 | SCL: GPIO 22 (0x27)</div>
+          <div class="cta">Abrir Simulador + Código →</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO 2: PROJETO INTEGRADO ==================== -->
+    <section>
+      <div class="section-title">
+        <h2>2. Simuladores do Projeto Integrado (AGV 4WD Completo)</h2>
+        <span>Integração de sensores, atuadores e tomada de decisão na pista</span>
+      </div>
+
+      <div class="cards-2">
+        <!-- INTEGRADO 1: PROJETO 4WD + RFID -->
+        <a class="sim-card" href="./simulador_seguidor_linha_rfid.html">
+          <div class="card-top">
+            <div class="icon-box">📡</div>
+            <span class="pill pill-blue">Projeto 4WD • Completo</span>
+          </div>
+          <h3>Simulador Seguidor de Linha + RFID</h3>
+          <p>Simulador integrado do <strong>Projeto 4WD (WeMos D1 R32)</strong> combinando seguidor de linha, leitura de estações RFID, sensor de obstáculos, LCD 16x2 e monitor completo de pinos.</p>
+          <div class="pin-note">Esquemático AGV 4WD - Chassi (Rev. 1.0 • 1 Ponte H)</div>
+          <div class="cta">Abrir Simulador Integrado 4WD + RFID →</div>
+        </a>
+
+        <!-- INTEGRADO 2: AGV 4WD MECANUM -->
+        <a class="sim-card" href="./simulador_mecanum_agv_4wd.html">
+          <div class="card-top">
+            <div class="icon-box">🤖</div>
+            <span class="pill pill-green">Melhoria • 2x Ponte H</span>
+          </div>
+          <h3>Simulador AGV 4WD Mecanum (Desvio Lateral)</h3>
+          <p>Simulação com <strong>4 canais independentes (PONTE H + PONTE H2)</strong> e rodas Mecanum em "X": detecta obstáculo, desloca de lado, contorna e retorna automaticamente à linha.</p>
+          <div class="pin-note">Ponte H 1 (Diant.) + Ponte H2 (Tras.) • 4 Rodas Independentes</div>
+          <div class="cta">Abrir Simulador AGV Mecanum →</div>
+        </a>
+      </div>
+    </section>
 
     <div class="info-bar">
-      <strong>Dica de uso em aula e no projetor (16:9):</strong> dentro de cada simulador, utilize o botão <strong>Tela Cheia</strong> no canto superior direito e pressione a tecla <strong>Tab</strong> para alternar rapidamente entre o <em>Simulador Visual (Tela 1)</em> e a <em>Tabela Verdade + Código ESP32 (Tela 2)</em>.
+      <strong>Dica para estudo e apresentação no projetor (16:9):</strong> dentro dos simuladores modulares, utilize o botão <strong>Tela Cheia</strong> no canto superior direito e pressione a tecla <strong>Tab</strong> para alternar instantaneamente entre a <em>Tela 1 (Simulador Interativo)</em> e a <em>Tela 2 (Código Comentado / Tabela Verdade)</em>.
     </div>
   </main>
 
   <footer>
-    Situação de Aprendizagem MSEP — Protótipo AGV 4WD (WeMos D1 R32 / ESP32 • Esquemático SELDI-2)
+    SENAI-SP • Curso de Aprendizagem Industrial (CAI) — Situação de Aprendizagem MSEP: Protótipo AGV 4WD (WeMos D1 R32 / ESP32)
   </footer>
 
 </body>

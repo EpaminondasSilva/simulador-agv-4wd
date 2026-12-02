@@ -628,12 +628,48 @@
       line-height: 1.45;
     }
 
+    .portal-link {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1.5px solid #475569;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .portal-link:hover { border-color: var(--accent); color: #fff; }
+
+    #arenaCanvas { touch-action: none; }
+
     @media (max-width: 1100px) {
-      html, body { overflow: auto; height: auto; }
-      .app-shell { height: auto; min-height: 100vh; }
-      #screen1, #screen2 { grid-template-columns: 1fr; }
-      .arena-stage { height: 400px; }
-      .mecanum-svg-wrap { height: 320px; }
+      html, body { overflow-x: hidden; overflow-y: auto; height: auto; -webkit-overflow-scrolling: touch; }
+      .app-shell { height: auto; min-height: 100vh; width: 100%; }
+      header { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+      .brand-group { width: 100%; justify-content: space-between; }
+      .brand-title { font-size: 14px; }
+      .status-pill { width: 100%; justify-content: center; white-space: normal; text-align: center; font-size: 12.5px; padding: 6px 10px; }
+      .nav-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .screen-tab { justify-content: center; padding: 9px 8px; font-size: 12.5px; }
+      .fs-btn { display: none; }
+      .screen { padding: 10px; }
+      #screen1, #screen2 { grid-template-columns: 1fr; gap: 12px; }
+      #screen1 > .card:nth-child(2) { order: -1; }
+      .left-col { overflow-y: visible; }
+      .arena-stage { height: 310px; }
+      .mecanum-svg-wrap { height: 300px; }
+      .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      table { font-size: 12.5px; min-width: 540px; }
+      pre.code-box { font-size: 12.5px; padding: 12px; }
+    }
+
+    @media (max-width: 640px) {
+      .arena-stage { height: 270px; }
+      .sensors-strip { grid-template-columns: 1fr; }
+      .mode-btn, .action-btn, .pad-btn, .opt-btn { min-height: 42px; }
+      .lcd-screen { font-size: 14px; letter-spacing: 1px; }
+      .drag-badge { font-size: 10.5px; }
     }
   </style>
 </head>
@@ -643,6 +679,7 @@
   <!-- ==================== BARRA SUPERIOR ==================== -->
   <header>
     <div class="brand-group">
+      <a class="portal-link" href="./index.html">← Portal</a>
       <span class="badge-senai">SENAI • CAI</span>
       <span class="brand-title">AGV 4WD Mecanum — Seguidor de Linha + Desvio Lateral</span>
     </div>
@@ -1533,7 +1570,8 @@ Seguindo Linha..</div>
   function onPointerDown(e) {
     if (!obstacle.visible) return;
     const p = getCanvasCoords(e);
-    if (Math.abs(p.x - obstacle.x) <= obstacle.w / 2 + 10 && Math.abs(p.y - obstacle.y) <= obstacle.h / 2 + 10) {
+    if (Math.abs(p.x - obstacle.x) <= obstacle.w / 2 + 18 && Math.abs(p.y - obstacle.y) <= obstacle.h / 2 + 18) {
+      if (e.cancelable) e.preventDefault();
       obstacle.dragging = true;
       obstacle.offX = obstacle.x - p.x;
       obstacle.offY = obstacle.y - p.y;
@@ -1542,6 +1580,7 @@ Seguindo Linha..</div>
 
   function onPointerMove(e) {
     if (!obstacle.dragging) return;
+    if (e.cancelable) e.preventDefault();
     const p = getCanvasCoords(e);
     obstacle.x = Math.max(30, Math.min(canvas.width - 30, p.x + obstacle.offX));
     obstacle.y = Math.max(30, Math.min(canvas.height - 30, p.y + obstacle.offY));
@@ -1552,8 +1591,8 @@ Seguindo Linha..</div>
   canvas.addEventListener('mousedown', onPointerDown);
   window.addEventListener('mousemove', onPointerMove);
   window.addEventListener('mouseup', onPointerUp);
-  canvas.addEventListener('touchstart', onPointerDown, { passive: true });
-  window.addEventListener('touchmove', onPointerMove, { passive: true });
+  canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+  window.addEventListener('touchmove', onPointerMove, { passive: false });
   window.addEventListener('touchend', onPointerUp);
 
   // Atalhos de teclado
